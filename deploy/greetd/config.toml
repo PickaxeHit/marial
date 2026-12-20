@@ -1,0 +1,11 @@
+# greetd configuration for Marial Greeter (Void Linux)
+# Install to: /etc/greetd/config.toml
+# Make sure `/var/cache/marial-greeter` is owned by `_greeter:_greeter` (or `greeter`)
+# and `marial` bundle is accessible by the greeter user (e.g. /opt/marial/marial).
+
+[terminal]
+vt = 7
+
+[default_session]
+command = "niri -c /etc/greetd/niri-greeter.kdl -- /opt/marial/marial --greeter"
+user = "_greeter"

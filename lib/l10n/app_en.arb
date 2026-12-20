@@ -1,0 +1,944 @@
+{
+  "@@locale": "en",
+  "launcherCategoryRecent": "Recent",
+  "launcherCategoryAll": "All",
+  "launcherCategoryOffice": "Office",
+  "launcherCategoryGame": "Games",
+  "launcherCategoryNetwork": "Internet",
+  "launcherCategoryAudioVideo": "Media",
+  "launcherCategoryGraphics": "Graphics",
+  "launcherCategoryDevelopment": "Develop",
+  "launcherCategoryEducation": "Education",
+  "launcherCategoryScience": "Science",
+  "launcherCategoryHealth": "Health",
+  "launcherCategoryAndroid": "Android",
+  "launcherCategorySettings": "Settings",
+  "launcherCategorySystem": "System",
+  "launcherCategoryUtility": "Utilities",
+  "launcherSearchHint": "Search in {category}…",
+  "@launcherSearchHint": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "launcherNoMatches": "No matching apps on this page",
+  "launcherLoading": "Loading apps...",
+  "launcherEmptyRecent": "No recently opened apps",
+  "launcherEmptyCategory": "No apps in this category",
+  "pagerEmptyWorkspace": "Empty",
+  "pagerWindowFallback": "Window",
+  "trayHideInTray": "Hide in tray",
+  "trayShowInBar": "Show in bar",
+  "trayStatusAttention": "Needs Attention",
+  "trayStatusPassive": "Background",
+  "trayStatusActive": "Active",
+  "hudMute": "Mute",
+  "hudRotateScreen": "Rotate screen",
+  "vkbTextEditTitle": "Text Edit",
+  "vkbCompactChip": "Compact",
+  "vkbReset": "Reset",
+  "vkbWordSep": "'Sep",
+  "vkbSpacePinyin": "Pinyin",
+  "vkbSpaceEnglish": "QWERTY",
+  "vkbSpaceTklEnglish": "Space",
+  "vkbSelect": "Select",
+  "vkbSelectAll": "All",
+  "vkbCopy": "Copy",
+  "vkbPaste": "Paste",
+  "vkbReturn": "Back",
+  "vkbLangToggle": "Zh/En",
+  "qsTileInternet": "Internet",
+  "qsTileBluetooth": "Bluetooth",
+  "qsTileDnd": "Do Not Disturb",
+  "qsTileDarkTheme": "Dark Theme",
+  "qsTileAutoRotate": "Auto-Rotate",
+  "qsTileNightLight": "Night Light",
+  "qsTileBattery": "Battery",
+  "qsTileAudio": "Audio",
+  "qsNotConnected": "Not connected",
+  "qsConnected": "Connected",
+  "qsDisconnected": "Disconnected",
+  "qsConnectedExtra": "Connected · +{count}",
+  "@qsConnectedExtra": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "qsBluetoothDevicesCount": "{count} devices",
+  "@qsBluetoothDevicesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "qsBatteryPercentTitle": "Battery · {percent}%",
+  "@qsBatteryPercentTitle": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "qsOff": "Off",
+  "qsScanning": "Scanning...",
+  "qsEditEmptyHint": "Tap + below to add tiles",
+  "qsEditTitle": "Edit tiles",
+  "qsEditRemove": "Remove",
+  "qsEditHint": "Tap to select & resize · Long-press to drag",
+  "qsEditReleaseToHide": "Release to hide tile",
+  "qsEditHiddenTiles": "Hidden tiles",
+  "qsEditHiddenEmptyHint": "Drag tiles here or tap Remove to hide",
+  "qsResetAutoCurve": "Reset Auto Curve",
+  "qsResetAutoCurveSub": "Restore default brightness curve",
+  "qsLightBuiltIn": "Built-in Display",
+  "qsLightExternal": "External Monitor",
+  "qsLightFlashlight": "Flashlight",
+  "qsLightKeyboard": "Keyboard Backlight",
+  "qsLightAutoPct": "Auto · {percent}%",
+  "@qsLightAutoPct": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "qsLightInternalPct": "Internal · {percent}%",
+  "@qsLightInternalPct": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "qsLightExternalPct": "USB-C Display · {percent}%",
+  "@qsLightExternalPct": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "qsLightTorchOff": "Torch · Off",
+  "qsLightTorchPct": "Torch · {percent}%",
+  "@qsLightTorchPct": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "qsLightBacklightPct": "Backlight · {percent}%",
+  "@qsLightBacklightPct": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "qsPowerOff": "Power Off",
+  "qsPowerOffSub": "Shut down device",
+  "qsReboot": "Reboot",
+  "qsRebootSub": "Restart system",
+  "qsSuspend": "Suspend",
+  "qsSuspendSub": "Sleep & save power",
+  "qsLock": "Lock",
+  "qsLockSub": "Lock current session",
+  "qsLogOut": "Log Out",
+  "qsLogOutSub": "End current session",
+  "qsPowerConfirm": "Tap again to confirm",
+  "settingsEditDevice": "Edit",
+  "settingsWifiAutoConnect": "Auto-connect",
+  "settingsWifiPriority": "Priority",
+  "settingsWifiIpMode": "IPv4 settings",
+  "settingsWifiIpDhcp": "Automatic (DHCP)",
+  "settingsWifiIpManual": "Manual",
+  "settingsWifiIpAddress": "IPv4 address / prefix (e.g. 192.168.1.50/24)",
+  "settingsWifiNewPassword": "New password (leave empty to keep)",
+  "settingsBtAlias": "Device name",
+  "settingsBtTrusted": "Trusted device",
+  "settingsBtBlocked": "Block device",
+  "settingsBtAudioProfile": "Audio profile",
+  "settingsActionSave": "Save",
+  "settingsSystemIme": "Input method",
+  "settingsSystemImeSub": "Manage fcitx5 input methods and layouts",
+  "settingsImeEnabled": "Input method active",
+  "settingsImeUnavailable": "fcitx5 is not running",
+  "settingsImeReload": "Reload fcitx5 configuration",
+  "settingsImeActiveGroup": "Active input methods",
+  "settingsImeAddMethod": "Add input method",
+  "settingsImeSearchHint": "Search input methods or languages...",
+  "settingsImeLayoutOverride": "Keyboard layout override",
+  "settingsImeLayoutHint": "Leave empty for group default (e.g. us, dvorak)",
+  "settingsImeGlobalConfig": "Global fcitx5 settings",
+  "settingsImeGlobalConfigSub": "Shortcuts, page size, sharing & preedit",
+  "settingsImePopupSection": "Physical keyboard candidate popup",
+  "settingsImePopupEnabled": "Cursor-following candidate bar",
+  "settingsImePopupEnabledSub": "Show native Wayland popup near cursor when VKB is closed",
+  "settingsImePopupDirection": "Candidate layout",
+  "settingsImePopupHorizontal": "Horizontal",
+  "settingsImePopupVertical": "Vertical",
+  "settingsImePageSize": "Candidates per page",
+  "settingsImeAddons": "Addons & extensions",
+  "settingsImeConfigure": "Configure",
+  "settingsShortcutCapture": "Record",
+  "settingsShortcutUnset": "Not set",
+  "settingsShortcutPressHint": "Press desired key combination...",
+  "settingsShortcutCapturedHint": "Key released — confirm or record again",
+  "settingsShortcutRetry": "Re-record",
+  "settingsShortcutConfirm": "Confirm",
+  "settingsCatWallpaper": "Wallpaper & style",
+  "settingsCatWallpaperSub": "Wallpapers & colors",
+  "settingsWallpaperColorSection": "Theme color",
+  "settingsWallpaperColorDynamic": "Wallpaper colors",
+  "settingsWallpaperColorFixed": "Basic colors",
+  "settingsWallpaperPresetsSection": "Preset wallpapers",
+  "settingsWallpaperCustomSection": "Local wallpapers",
+  "settingsWallpaperCustomPath": "Local image path",
+  "settingsWallpaperApply": "Apply",
+  "settingsWallpaperResetPreset": "Use preset wallpaper",
+  "settingsWallpaperFileMissing": "File not found",
+  "notifCenterTitle": "Notifications",
+  "notifClearAll": "Clear all",
+  "notifEmpty": "No notifications",
+  "notifJustNow": "Just now",
+  "notifMinutesAgo": "{count}m ago",
+  "@notifMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifHoursAgo": "{count}h ago",
+  "@notifHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calendarToday": "Today",
+  "calendarDaysFromNow": "In {count}d",
+  "@calendarDaysFromNow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calendarDaysAgo": "{count}d ago",
+  "@calendarDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lockSwipeUpHint": "Swipe up to unlock",
+  "settingsTimeTitle": "Date & time",
+  "settingsTimeSub": "Timezone, NTP auto-sync & clock",
+  "settingsTimeAutoNtp": "Set time automatically (NTP)",
+  "settingsTimeAutoNtpSub": "Sync system clock via network",
+  "settingsTimeNtpSynced": "NTP synced",
+  "settingsTimeNtpSyncing": "NTP enabled",
+  "settingsTimeManual": "Manual",
+  "settingsTimeTimezone": "Time zone",
+  "settingsTimeSetDate": "Set date",
+  "settingsTimeSetTime": "Set time",
+  "settingsTimeUse24Hour": "Use 24-hour format",
+  "settingsTimeMapHint": "Tap map or search below",
+  "settingsTimeRegion": "Region",
+  "settingsTimeZoneCity": "Zone",
+  "lockTapToUnlock": "Tap to unlock",
+  "lockPasswordHint": "Enter password",
+  "lockPwEmpty": "Please enter your password",
+  "lockPwWrong": "Incorrect password, try again",
+  "lockSwitchUser": "Switch user",
+  "lockSwitchUserFailed": "Unable to switch to display manager",
+  "lockSoftKeyboard": "On-screen keyboard",
+  "settingsLockProfileTitle": "Lock screen",
+  "settingsLockProfileSub": "Unlock password & lock screen security",
+  "settingsLockSecuritySection": "Lock screen security",
+  "settingsLockRequirePassword": "Require password to unlock",
+  "settingsLockRequirePasswordOnSub": "Tap lock screen and enter Linux password",
+  "settingsLockRequirePasswordOffSub": "Swipe up directly to unlock",
+  "settingsLockDisplayName": "Display name",
+  "settingsLockSaved": "Saved",
+  "settingsLockAvatarSection": "Avatar",
+  "settingsLockAvatarPath": "Local image path",
+  "settingsLockAvatarClear": "Use initial",
+  "qsAudioOutputs": "Output Devices",
+  "qsAudioInputs": "Input Devices",
+  "audioTransportBluetooth": "Bluetooth",
+  "audioTransportUsb": "USB",
+  "audioTransportBuiltIn": "Built-in",
+  "audioDirInput": "Input",
+  "audioDirOutput": "Output",
+  "qsTooltipDisconnect": "Disconnect",
+  "qsTooltipHideDetails": "Hide details",
+  "qsTooltipDetails": "Details",
+  "qsTooltipScan": "Scan",
+  "qsActionForget": "Forget",
+  "qsWifiTurnOnHint": "Turn on Wi-Fi to scan networks",
+  "qsBtTurnOnHint": "Turn on Bluetooth to discover devices",
+  "qsWifiScanning": "Scanning for networks...",
+  "qsBtScanning": "Scanning for nearby devices...",
+  "qsWifiNoneFound": "No other networks found",
+  "qsBtNoneFound": "No nearby devices found",
+  "qsWifiPasswordHint": "Password",
+  "qsActionCancel": "Cancel",
+  "qsActionConnect": "Connect",
+  "qsBtEnterPasskeyOn": "Enter passkey on {device}",
+  "@qsBtEnterPasskeyOn": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "qsBtEnterPinFor": "Enter PIN for {device}",
+  "@qsBtEnterPinFor": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "qsBtPairWithConfirm": "Pair with {device}?",
+  "@qsBtPairWithConfirm": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "qsBtPasskeyHint": "6-digit passkey",
+  "qsBtPinHint": "PIN code",
+  "qsActionDismiss": "Dismiss",
+  "qsActionPair": "Pair",
+  "qsStatusPairing": "Pairing...",
+  "qsStatusConnecting": "Connecting...",
+  "batteryProfilePowerSaver": "Power Saver",
+  "batteryProfilePerformance": "Performance",
+  "batteryProfileBalanced": "Balanced",
+  "batteryNoneDetected": "No battery detected",
+  "batteryPowerMode": "Power Mode",
+  "batteryNoDevices": "No power devices",
+  "batteryHealth": "Health {percent}%",
+  "@batteryHealth": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryCycles": "{count} cycles",
+  "@batteryCycles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryCharging": "Charging",
+  "batteryChargingEta": "Charging · {duration} to full",
+  "@batteryChargingEta": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "batteryDischarging": "Discharging",
+  "batteryDischargingEta": "Discharging · {duration} left",
+  "@batteryDischargingEta": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "batteryFullyCharged": "Fully charged",
+  "batteryPendingCharge": "Plugged in · Not charging",
+  "batteryPendingDischarge": "On battery",
+  "batteryEmpty": "Empty",
+  "batteryDurationHoursMins": "{hours}h {minutes}m",
+  "@batteryDurationHoursMins": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryDurationHours": "{hours}h",
+  "@batteryDurationHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryDurationMins": "{minutes}m",
+  "@batteryDurationMins": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryWirelessCharger": "Wireless Charger",
+  "batteryUsbCPower": "USB-C Power",
+  "batteryMainBattery": "Main Battery",
+  "batteryStylus": "Stylus",
+  "btKindAudio": "Audio",
+  "btKindMouse": "Mouse",
+  "btKindKeyboard": "Keyboard",
+  "btKindStylus": "Stylus",
+  "btKindPhone": "Phone",
+  "btKindController": "Controller",
+  "btKindInput": "Input",
+  "btKindOther": "Bluetooth",
+  "btStatusConnected": "Connected",
+  "btStatusPaired": "Paired",
+  "btStatusAvailable": "Available",
+  "btDetailAddress": "Address",
+  "btDetailType": "Type",
+  "btDetailBattery": "Battery",
+  "btDetailStatus": "Status",
+  "btErrPairingCancelled": "Pairing cancelled for {name}",
+  "@btErrPairingCancelled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "btErrPairingFailed": "Pairing failed for {name}",
+  "@btErrPairingFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "btErrTimeout": "Connection timed out for {name}",
+  "@btErrTimeout": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "btErrConnectFailed": "Could not connect to {name}",
+  "@btErrConnectFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "netEthernetName": "Ethernet ({iface})",
+  "@netEthernetName": {
+    "placeholders": {
+      "iface": {
+        "type": "String"
+      }
+    }
+  },
+  "netWiredConnected": "Wired · Connected",
+  "netWiredIface": "Wired · {iface}",
+  "@netWiredIface": {
+    "placeholders": {
+      "iface": {
+        "type": "String"
+      }
+    }
+  },
+  "netDetailIp": "IP Address",
+  "netDetailInterface": "Interface",
+  "netDetailGateway": "Gateway",
+  "netDetailBandLink": "Band / Link",
+  "netDetailBand": "Band",
+  "netDetailSecurity": "Security",
+  "netSignalExcellent": "Excellent",
+  "netSignalGood": "Good",
+  "netSignalWeak": "Weak",
+  "netSaved": "Saved",
+  "netSecurityOpen": "Open",
+  "netSecurityEnterprise": "WPA2-Enterprise",
+  "netErrEnterprise": "Enterprise (802.1X) networks require manual setup",
+  "netErrPassword": "Failed to connect to {ssid} (check password)",
+  "@netErrPassword": {
+    "placeholders": {
+      "ssid": {
+        "type": "String"
+      }
+    }
+  },
+  "netErrPermission": "Permission denied for {ssid}",
+  "@netErrPermission": {
+    "placeholders": {
+      "ssid": {
+        "type": "String"
+      }
+    }
+  },
+  "netErrConnectFailed": "Could not connect to {ssid}",
+  "@netErrConnectFailed": {
+    "placeholders": {
+      "ssid": {
+        "type": "String"
+      }
+    }
+  },
+  "netErrHandshakePmf": "Authentication/handshake failed for {ssid} (reason 7/8 - check password or router PMF)",
+  "@netErrHandshakePmf": {
+    "placeholders": {
+      "ssid": {
+        "type": "String"
+      }
+    }
+  },
+  "netErrIpConfig": "IP configuration failed for {ssid} (reason {reason})",
+  "@netErrIpConfig": {
+    "placeholders": {
+      "ssid": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "int"
+      }
+    }
+  },
+  "netErrAuthFailed": "Authentication failed for {ssid} (reason 7 - check password)",
+  "@netErrAuthFailed": {
+    "placeholders": {
+      "ssid": {
+        "type": "String"
+      }
+    }
+  },
+  "netErrDisconnectedByAp": "Disconnected by AP for {ssid} (reason 8)",
+  "@netErrDisconnectedByAp": {
+    "placeholders": {
+      "ssid": {
+        "type": "String"
+      }
+    }
+  },
+  "netErrSupplicant": "Wi-Fi handshake/supplicant failed for {ssid} (reason {reason})",
+  "@netErrSupplicant": {
+    "placeholders": {
+      "ssid": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "int"
+      }
+    }
+  },
+  "netErrAuthTimeout": "Authentication timed out for {ssid} (reason 11)",
+  "@netErrAuthTimeout": {
+    "placeholders": {
+      "ssid": {
+        "type": "String"
+      }
+    }
+  },
+  "netErrApNotFound": "Access point {ssid} not found (reason 53)",
+  "@netErrApNotFound": {
+    "placeholders": {
+      "ssid": {
+        "type": "String"
+      }
+    }
+  },
+  "netErrFailedReason": "Failed to connect to {ssid} (reason {reason})",
+  "@netErrFailedReason": {
+    "placeholders": {
+      "ssid": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "int"
+      }
+    }
+  },
+  "clipboardTitle": "Clipboard",
+  "clipboardSearchHint": "Search...",
+  "clipboardAll": "All",
+  "clipboardPinned": "Pinned",
+  "clipboardClearUnpinned": "Clear",
+  "clipboardEmpty": "Clipboard history is empty",
+  "clipboardNoMatches": "No matching clipboard entries",
+  "clipboardUnavailable": "Wayland data-control protocol unavailable",
+  "clipboardPasteTooltip": "Paste",
+  "clipboardCopyTooltip": "Copy",
+  "clipboardEditTooltip": "Edit",
+  "clipboardEditHint": "Edit clipboard text...",
+  "clipboardSave": "Save",
+  "clipboardCancel": "Cancel",
+  "clipboardAutoPasteHint": "Keyboard open: tap to auto-paste",
+  "clipboardPinTooltip": "Pin",
+  "clipboardUnpinTooltip": "Unpin",
+  "clipboardDeleteTooltip": "Delete",
+  "clipboardImageLabel": "Image · {size}",
+  "@clipboardImageLabel": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clipboardCharsCount": "{count} chars",
+  "@clipboardCharsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "qsTileProxy": "System Proxy",
+  "qsProxyOff": "Off",
+  "qsProxyManual": "Manual",
+  "qsProxyAuto": "Auto (PAC)",
+  "qsProxyMode": "Proxy Mode",
+  "qsProxyUseSame": "Use HTTP proxy for HTTPS & SOCKS",
+  "qsProxyHttp": "HTTP",
+  "qsProxyHttps": "HTTPS",
+  "qsProxySocks": "SOCKS",
+  "qsProxyHost": "Host",
+  "qsProxyPort": "Port",
+  "qsProxyPacUrl": "PAC Script URL",
+  "qsProxyIgnoreHosts": "Bypass Hosts",
+  "qsProxyApply": "Apply",
+  "qsProxyNotConfigured": "Switch to Manual or Auto to configure a proxy",
+  "qsProxyProtocolGsettings": "GSettings",
+  "qsProxyProtocolKde": "KDE KIO",
+  "settingsTitle": "Settings",
+  "settingsSearchHint": "Search settings",
+  "settingsNoSearchResults": "No matching settings found",
+  "settingsCatNetwork": "Network & internet",
+  "settingsCatNetworkSub": "WLAN, system proxy, Ethernet",
+  "settingsCatBluetooth": "Connected devices",
+  "settingsCatBluetoothSub": "Bluetooth, pairing",
+  "settingsCatApps": "Apps",
+  "settingsCatAppsSub": "Installed apps, default browser",
+  "settingsCatSound": "Sound",
+  "settingsCatSoundSub": "Volume, output & input devices, system sounds",
+  "settingsCatModes": "Notifications & DND",
+  "settingsCatModesSub": "Do Not Disturb, test notification",
+  "settingsCatDisplay": "Display",
+  "settingsCatDisplaySub": "Brightness, dark theme, refresh rate, scale",
+  "settingsCatStorage": "Storage",
+  "settingsCatStorageSub": "Partitions, clipboard database",
+  "settingsCatBattery": "Battery",
+  "settingsCatBatterySub": "Power profile, charging & attached devices",
+  "settingsCatSystem": "System",
+  "settingsCatSystemSub": "Language, power button, date & time",
+  "settingsCatAbout": "About device",
+  "settingsCatAboutSub": "Model, kernel, hardware & compositor",
+  "settingsNetworkWifi": "WLAN",
+  "settingsNetworkWifiSub": "Enable or disable wireless networking",
+  "settingsNetworkScan": "Scan",
+  "settingsNetworkConnected": "Connected",
+  "settingsNetworkAvailable": "Available networks",
+  "settingsNetworkEmpty": "No networks discovered",
+  "settingsNetworkDisconnect": "Disconnect",
+  "settingsNetworkForget": "Forget",
+  "settingsNetworkPasswordHint": "Enter Wi-Fi password",
+  "settingsNetworkConnect": "Connect",
+  "settingsProxySection": "System Proxy",
+  "settingsProxySaved": "Proxy settings applied",
+  "settingsProxyProtocols": "Synced Targets",
+  "settingsBtToggleSub": "Enable Bluetooth and connect peripherals",
+  "settingsBtScan": "Scan",
+  "settingsBtStopScan": "Stop scan",
+  "settingsBtConnectedGroup": "Active devices",
+  "settingsBtPairedGroup": "Saved devices",
+  "settingsBtAvailableGroup": "Available devices",
+  "settingsBtEmpty": "No Bluetooth devices nearby",
+  "settingsBtPairAccept": "Accept",
+  "settingsBtPairReject": "Reject",
+  "settingsBtPairSubmit": "Pair",
+  "settingsBtPinHint": "Enter PIN / Passkey",
+  "settingsAppsDefaultBrowser": "Default browser",
+  "settingsAppsDefaultBrowserNone": "Not set",
+  "settingsAppsInstalled": "Installed applications",
+  "settingsAppsCount": "{count} apps",
+  "@settingsAppsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsAppsFilterHint": "Filter apps...",
+  "settingsAppsLaunch": "Launch",
+  "settingsSoundMaster": "Master volume",
+  "settingsSoundFeedback": "System sounds",
+  "settingsSoundEventSounds": "Play UI event sounds",
+  "settingsSoundTheme": "Sound theme",
+  "settingsSoundTest": "Test",
+  "settingsModesDndDesc": "Silence incoming notification banners and alerts across desktop.",
+  "settingsDisplayBrightness": "Brightness",
+  "settingsDisplayAutoBrightness": "Adaptive brightness",
+  "settingsDisplayAutoBrightnessSub": "Adjust brightness automatically from ambient light sensor",
+  "settingsDisplayResetCurve": "Reset adaptive curve",
+  "settingsDisplayDarkTheme": "Dark theme",
+  "settingsDisplayDarkThemeSub": "Syncs across Marial Shell and GTK/GNOME apps",
+  "settingsDisplayNightLight": "Night Light",
+  "settingsDisplayNightLightSub": "Tint display warmer (4200K) to reduce blue light",
+  "settingsDisplayAutoRotate": "Auto-rotate screen",
+  "settingsDisplayAutoRotateSub": "Follow tablet orientation sensor",
+  "settingsDisplayOrientation": "Screen orientation",
+  "settingsDisplayOrientNormal": "0°",
+  "settingsDisplayOrient90": "90°",
+  "settingsDisplayOrient180": "180°",
+  "settingsDisplayOrient270": "270°",
+  "settingsDisplayRefreshRate": "Refresh rate",
+  "settingsDisplayScale": "Display scale",
+  "settingsDisplayUnavailable": "Compositor output metadata unavailable",
+  "settingsStorageUsed": "Used {used} of {total}",
+  "@settingsStorageUsed": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsStorageFree": "{free} free",
+  "@settingsStorageFree": {
+    "placeholders": {
+      "free": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsStoragePartitions": "Filesystems",
+  "settingsStorageClipboard": "Clipboard database",
+  "settingsStorageClipboardSub": "SQLite store size: {size}",
+  "@settingsStorageClipboardSub": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsStorageClearClipboard": "Clear unpinned",
+  "settingsStorageClipboardCleared": "Cleared unpinned clipboard entries",
+  "settingsBatteryLevel": "{pct}%",
+  "@settingsBatteryLevel": {
+    "placeholders": {
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsBatteryPowerRate": "Power draw",
+  "settingsBatteryTemp": "Temperature",
+  "settingsBatteryHealth": "Health",
+  "settingsBatteryProfile": "Power mode",
+  "settingsBatteryChargeLimit": "Charge limit",
+  "settingsBatteryChargeThresholds": "Charge thresholds",
+  "settingsBatteryChargeRangeSub": "Start below {start}%, stop at {end}%",
+  "@settingsBatteryChargeRangeSub": {
+    "placeholders": {
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsBatteryChargeEndSub": "Stop charging at {end}%",
+  "@settingsBatteryChargeEndSub": {
+    "placeholders": {
+      "end": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsBatteryChargeApply": "Apply",
+  "settingsBatteryChargeApplying": "Applying…",
+  "settingsBatteryChargeReset": "Reset",
+  "settingsBatteryChargeApplied": "Charge thresholds updated",
+  "settingsBatteryChargeFailed": "Failed to update thresholds",
+  "settingsBatteryScaleToLimit": "Scale percentage to charge limit",
+  "settingsBatteryScaleToLimitSub": "Map max threshold ({end}%) to 100%",
+  "@settingsBatteryScaleToLimitSub": {
+    "placeholders": {
+      "end": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsBatteryDevices": "Attached batteries",
+  "settingsSystemLanguage": "Language",
+  "settingsSystemLangSystem": "Follow system",
+  "settingsSystemLangZh": "中文 (简体)",
+  "settingsSystemLangEn": "English",
+  "settingsSystemPowerKey": "Power button short press",
+  "settingsSystemPowerScreen": "Toggle screen",
+  "settingsSystemPowerSuspend": "Suspend",
+  "settingsSystemPowerLock": "Lock",
+  "settingsSystemPowerMenu": "Power menu",
+  "settingsSystemDateTime": "Date & time",
+  "settingsSystemTimezone": "Time zone",
+  "settingsAboutModel": "Device model",
+  "settingsAboutOs": "Operating system",
+  "settingsAboutKernel": "Kernel",
+  "settingsAboutCpu": "Processor",
+  "settingsAboutMemory": "Memory",
+  "settingsAboutDisplayInfo": "Primary display",
+  "settingsAboutDesktop": "Desktop shell",
+  "settingsAboutHostname": "Host name",
+  "settingsAboutUptime": "Up time",
+  "settingsSystemInteraction": "Input & gestures",
+  "settingsSystemInteractionSub": "Manage mouse and touch input behavior",
+  "settingsInteractionMappingTitle": "Unified cross-input mapping",
+  "settingsInteractionMapPrimary": "Primary · Left click ↔ Touch tap",
+  "settingsInteractionMapSecondary": "Secondary · Right click ↔ Touch long-press",
+  "settingsInteractionMapScroll": "Scroll & scrub · Mouse wheel ↔ Touch swipe",
+  "settingsInteractionSectionSecondary": "Secondary actions",
+  "settingsInteractionRightClick": "Right-click triggers secondary action",
+  "settingsInteractionRightClickSub": "Open menus, tile details, or settings via mouse right-click",
+  "settingsInteractionLongPress": "Touch long-press triggers secondary action",
+  "settingsInteractionLongPressSub": "Use touch/stylus hold as the equivalent of right-click",
+  "settingsInteractionLongPressDelay": "Long-press delay",
+  "settingsInteractionDelayFast": "Fast (300 ms)",
+  "settingsInteractionDelayDefault": "Default (450 ms)",
+  "settingsInteractionDelaySlow": "Long (650 ms)",
+  "settingsInteractionSectionWheel": "Mouse wheel & touch drag",
+  "settingsInteractionWheelControls": "Wheel adjusts sliders & workspace pager",
+  "settingsInteractionWheelControlsSub": "Adjust brightness/volume sliders and switch workspaces via wheel",
+  "settingsInteractionWheelReverse": "Reverse wheel direction",
+  "settingsInteractionWheelReverseSub": "Invert wheel step direction on sliders and workspace strips",
+  "settingsInteractionWheelSensitivity": "Slider wheel sensitivity",
+  "settingsInteractionSectionGestures": "Touchscreen gestures",
+  "settingsInteractionEdgeBack": "Left-edge swipe back",
+  "settingsInteractionEdgeBackSub": "Swipe inward from left edge in narrow layouts to navigate back",
+  "settingsInteractionSectionVirtualKeyboard": "Virtual keyboard",
+  "settingsInteractionVirtualKeyboard": "Enable virtual keyboard",
+  "settingsInteractionVirtualKeyboardSub": "Hide the top bar keyboard button and disable auto-popup when turned off",
+  "settingsInteractionReset": "Reset to defaults",
+  "netDetailIpv4": "IPv4 Address",
+  "netDetailIpv6": "IPv6 Address",
+  "netDetailDns": "DNS",
+  "netDetailMac": "MAC Address",
+  "netDetailBssid": "Router BSSID",
+  "netDetailSignal": "Signal strength",
+  "netDetailLinkSpeed": "Link speed",
+  "netDetailFrequency": "Frequency",
+  "netChannel": "Ch {channel}",
+  "@netChannel": {
+    "placeholders": {
+      "channel": {
+        "type": "int"
+      }
+    }
+  },
+  "netGlanceTitle": "Connection overview",
+  "netGlanceSignal": "Signal",
+  "netGlanceSpeed": "Speed",
+  "netGlanceBand": "Band",
+  "netCopiedValue": "Copied {label}",
+  "@netCopiedValue": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "commonCancel": "Cancel",
+  "polkitTitle": "Administrator authentication required",
+  "polkitAuthenticate": "Authenticate",
+  "polkitDetails": "Details",
+  "settingsCatAccount": "Account",
+  "settingsCatAccountSub": "Avatar, display name and password",
+  "settingsAccountPickAvatar": "Choose avatar",
+  "settingsAccountPickFile": "Choose file",
+  "settingsAccountChangePassword": "Change password",
+  "settingsAccountChangePasswordSub": "Change current account password",
+  "settingsAccountNewPassword": "New password",
+  "settingsAccountConfirmPassword": "Confirm new password",
+  "settingsAccountPasswordMismatch": "Passwords do not match",
+  "settingsAccountPasswordChanged": "Password updated",
+  "settingsAccountPasswordChangeFailed": "Could not update password",
+  "settingsAppsDefaultFileManager": "Default file manager",
+  "greeterTitle": "Sign in",
+  "greeterSignIn": "Sign in",
+  "greeterSession": "Session",
+  "greeterNoSessions": "No sessions found",
+  "greeterSwitchUser": "Switch account",
+  "greeterOtherUser": "Other user",
+  "greeterUsernameHint": "Username",
+  "greeterAuthFailed": "Authentication failed, try again",
+  "greeterPreviewBadge": "Preview",
+  "greeterPower": "Power",
+  "greeterSuspend": "Suspend",
+  "greeterReboot": "Reboot",
+  "greeterPowerOff": "Power off",
+  "greeterConfirmPrompt": "Tap again to {action}",
+  "@greeterConfirmPrompt": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDisplayMultiMode": "Multi-display mode",
+  "settingsDisplayModeExtend": "Extend",
+  "settingsDisplayModeMirror": "Mirror",
+  "settingsDisplayModeInternalOnly": "Built-in only",
+  "settingsDisplayModeExternalOnly": "External only",
+  "settingsDisplayArrangement": "Arrangement & position",
+  "settingsDisplayArrangementHint": "Drag displays to arrange; snaps to edges and midpoints",
+  "settingsDisplayPosLeft": "Left",
+  "settingsDisplayPosRight": "Right",
+  "settingsDisplayPosAbove": "Above",
+  "settingsDisplayPosBelow": "Below",
+  "settingsDisplayAlignStart": "Align start",
+  "settingsDisplayAlignCenter": "Center",
+  "settingsDisplayAlignEnd": "Align end",
+  "settingsDisplayResolution": "Resolution",
+  "settingsDisplayInternal": "Built-in display",
+  "settingsDisplayExternal": "External display",
+  "settingsDisplayDisabled": "Off",
+  "settingsDisplayMirrorHint": "Mirroring built-in display to external monitor",
+  "settingsDisplayPrimary": "Primary display",
+  "settingsDisplayPrimarySub": "Sets the main display for the Marial bar",
+  "settingsDisplayShellOnSecondary": "Show Marial bar on secondary displays",
+  "settingsDisplayShellOnSecondarySub": "Display the top bar on connected secondary screens",
+  "settingsWallpaperBarBlur": "Top bar background blur",
+  "settingsWallpaperBarBlurSub": "Use solid dynamic theme surfaces on the top bar when off",
+  "settingsWallpaperPanelBlur": "Panel background blur",
+  "settingsWallpaperPanelBlurSub": "Use solid dynamic theme surfaces on control center and popups when off",
+  "settingsWallpaperSyncSecondary": "Sync primary wallpaper to secondary displays",
+  "settingsWallpaperSyncSecondarySub": "Use the same wallpaper across connected secondary displays",
+  "settingsDisplayConfirmTitle": "Keep display changes?",
+  "settingsDisplayConfirmBody": "Reverting to previous settings in {seconds}s if not confirmed.",
+  "@settingsDisplayConfirmBody": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsDisplayKeepChanges": "Keep changes",
+  "settingsDisplayRevert": "Revert",
+  "settingsDisplaySaveChanges": "Save changes",
+  "settingsDisplayDiscardChanges": "Discard"
+}
