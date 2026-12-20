@@ -6,3 +6,4 @@
 /build/
 /build-native/
 /build-native-debug/
+utilities/*/build/

@@ -1,0 +1,11 @@
+{
+  "id": "marial.screenshot",
+  "label": "截图",
+  "subtitle": "选区 / 窗口 / 全屏",
+  "icon": "screenshot",
+  "kind": "action",
+  "default_span": 2,
+  "close_panel": true,
+  "exec": ["marial-screenshot"],
+  "alt_exec": ["marial-screenshot", "--mode=fullscreen", "--immediate"]
+}

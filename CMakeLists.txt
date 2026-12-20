@@ -27,9 +27,17 @@ set_target_properties(marial PROPERTIES
 target_link_libraries(marial PRIVATE flutter_wayland::host PkgConfig::DBUS m pthread)
 target_compile_options(marial PRIVATE -Wall -Wextra)
 
+add_executable(marial-screenshot utilities/screenshot/runner/main.c)
+set_target_properties(marial-screenshot PROPERTIES
+    C_STANDARD 11
+    ENABLE_EXPORTS ON
+)
+target_link_libraries(marial-screenshot PRIVATE flutter_wayland::host m pthread)
+target_compile_options(marial-screenshot PRIVATE -Wall -Wextra)
+
 if(FLUTTER_ENGINE_LIBRARY)
     get_filename_component(MARIAL_ENGINE_DIR "${FLUTTER_ENGINE_LIBRARY}" DIRECTORY)
-    set_target_properties(marial PROPERTIES
+    set_target_properties(marial marial-screenshot PROPERTIES
         BUILD_RPATH "$ORIGIN/lib;${MARIAL_ENGINE_DIR}"
         INSTALL_RPATH "$ORIGIN/lib"
     )
