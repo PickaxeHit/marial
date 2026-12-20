@@ -3,7 +3,7 @@ import 'dart:ffi';
 import 'dart:io';
 import 'dart:typed_data';
 
-enum ClipboardEntryKind { text, image }
+enum ClipboardEntryKind { text, image, files }
 
 class ClipboardEntry {
   const ClipboardEntry({
@@ -12,6 +12,8 @@ class ClipboardEntry {
     required this.mime,
     required this.contentHash,
     this.text,
+    this.extraMime,
+    this.extraText,
     this.imageBytes,
     required this.byteSize,
     required this.pinned,
@@ -24,11 +26,68 @@ class ClipboardEntry {
   final String mime;
   final String contentHash;
   final String? text;
+  final String? extraMime;
+  final String? extraText;
   final Uint8List? imageBytes;
   final int byteSize;
   final bool pinned;
   final int createdAtMs;
   final int updatedAtMs;
+
+  bool get hasRichFormat =>
+      extraMime != null &&
+      extraMime!.isNotEmpty &&
+      extraText != null &&
+      extraText!.isNotEmpty;
+
+  bool get isTable {
+    if (!hasRichFormat) return false;
+    final m = extraMime!.toLowerCase();
+    if (m.contains('tab-separated-values')) return true;
+    if (m.contains('html') &&
+        (extraText ?? '').toLowerCase().contains('<table')) {
+      return true;
+    }
+    return false;
+  }
+
+  String? get richFormatTag {
+    if (!hasRichFormat) return null;
+    if (isTable) return 'TABLE';
+    final m = extraMime!.toLowerCase();
+    if (m.contains('html')) return 'HTML';
+    if (m.contains('rtf')) return 'RTF';
+    if (m.contains('tab-separated-values')) return 'TSV';
+    return null;
+  }
+
+  List<String> get fileUris {
+    if (kind != ClipboardEntryKind.files) return const [];
+    return parseUriList(text ?? '');
+  }
+
+  List<String> get filePaths {
+    return fileUris.map((u) {
+      final parsed = Uri.tryParse(u);
+      if (parsed != null && parsed.scheme == 'file') {
+        try {
+          return parsed.toFilePath();
+        } catch (_) {}
+      }
+      return u;
+    }).toList(growable: false);
+  }
+
+  static List<String> parseUriList(String raw) {
+    final result = <String>[];
+    for (final line in const LineSplitter().convert(raw)) {
+      final trimmed = line.trim();
+      if (trimmed.isEmpty || trimmed.startsWith('#')) continue;
+      if (result.isEmpty && (trimmed == 'copy' || trimmed == 'cut')) continue;
+      result.add(trimmed);
+    }
+    return result;
+  }
 
   ClipboardEntry copyWith({
     bool? pinned,
@@ -40,6 +99,8 @@ class ClipboardEntry {
       mime: mime,
       contentHash: contentHash,
       text: text,
+      extraMime: extraMime,
+      extraText: extraText,
       imageBytes: imageBytes,
       byteSize: byteSize,
       pinned: pinned ?? this.pinned,
@@ -383,6 +444,8 @@ CREATE TABLE IF NOT EXISTS clipboard_items (
   mime TEXT NOT NULL,
   content_hash TEXT NOT NULL UNIQUE,
   text_content TEXT,
+  extra_mime TEXT,
+  extra_text TEXT,
   blob_content BLOB,
   byte_size INTEGER NOT NULL,
   pinned INTEGER NOT NULL DEFAULT 0,
@@ -392,6 +455,9 @@ CREATE TABLE IF NOT EXISTS clipboard_items (
 CREATE INDEX IF NOT EXISTS idx_clipboard_order
   ON clipboard_items(pinned DESC, updated_at DESC);
 ''');
+    // Idempotent migration for existing databases created before rich MIME support.
+    _execSql('ALTER TABLE clipboard_items ADD COLUMN extra_mime TEXT;');
+    _execSql('ALTER TABLE clipboard_items ADD COLUMN extra_text TEXT;');
     return true;
   }
 
@@ -404,15 +470,49 @@ CREATE INDEX IF NOT EXISTS idx_clipboard_order
     }
   }
 
-  void upsertText(String text, {String mime = 'text/plain;charset=utf-8'}) {
+  void upsertText(
+    String text, {
+    String mime = 'text/plain;charset=utf-8',
+    String? richMime,
+    String? richText,
+  }) {
     if (!isOpen || text.isEmpty) return;
     final bytes = utf8.encode(text);
-    final hash = _computeHash('text:$mime', Uint8List.fromList(bytes));
+    final hasRich = richMime != null &&
+        richMime.isNotEmpty &&
+        richText != null &&
+        richText.isNotEmpty;
+    final hashPrefix = hasRich ? 'text:$mime:$richMime' : 'text:$mime';
+    final hashPayload = hasRich
+        ? Uint8List.fromList([...bytes, 0, ...utf8.encode(richText)])
+        : Uint8List.fromList(bytes);
+    final hash = _computeHash(hashPrefix, hashPayload);
     _upsertItem(
       kind: 'text',
       mime: mime,
       hash: hash,
       text: text,
+      extraMime: hasRich ? richMime : null,
+      extraText: hasRich ? richText : null,
+      blob: null,
+      byteSize: bytes.length,
+    );
+  }
+
+  void upsertFiles(List<String> uris, {String mime = 'text/uri-list'}) {
+    if (!isOpen || uris.isEmpty) return;
+    final normalized = uris.map((u) => u.trim()).where((u) => u.isNotEmpty).toList();
+    if (normalized.isEmpty) return;
+    final text = '${normalized.join('\r\n')}\r\n';
+    final bytes = utf8.encode(text);
+    final hash = _computeHash('files:$mime', Uint8List.fromList(bytes));
+    _upsertItem(
+      kind: 'files',
+      mime: mime,
+      hash: hash,
+      text: text,
+      extraMime: null,
+      extraText: null,
       blob: null,
       byteSize: bytes.length,
     );
@@ -426,6 +526,8 @@ CREATE INDEX IF NOT EXISTS idx_clipboard_order
       mime: mime,
       hash: hash,
       text: null,
+      extraMime: null,
+      extraText: null,
       blob: bytes,
       byteSize: bytes.length,
     );
@@ -436,6 +538,8 @@ CREATE INDEX IF NOT EXISTS idx_clipboard_order
     required String mime,
     required String hash,
     required String? text,
+    required String? extraMime,
+    required String? extraText,
     required Uint8List? blob,
     required int byteSize,
   }) {
@@ -449,10 +553,12 @@ CREATE INDEX IF NOT EXISTS idx_clipboard_order
       db,
       '''
 INSERT INTO clipboard_items
-  (kind, mime, content_hash, text_content, blob_content, byte_size, pinned, created_at, updated_at)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0, ?7, ?7)
+  (kind, mime, content_hash, text_content, extra_mime, extra_text, blob_content, byte_size, pinned, created_at, updated_at)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, ?9, ?9)
 ON CONFLICT(content_hash) DO UPDATE SET
   mime = excluded.mime,
+  extra_mime = excluded.extra_mime,
+  extra_text = excluded.extra_text,
   updated_at = excluded.updated_at;
 ''',
       (stmt) {
@@ -464,13 +570,23 @@ ON CONFLICT(content_hash) DO UPDATE SET
         } else {
           ff.bindNull(stmt, 4);
         }
-        if (blob != null) {
-          _bindBlob(ff, stmt, 5, blob);
+        if (extraMime != null) {
+          _bindUtf8(ff, stmt, 5, extraMime);
         } else {
           ff.bindNull(stmt, 5);
         }
-        ff.bindInt64(stmt, 6, byteSize);
-        ff.bindInt64(stmt, 7, now);
+        if (extraText != null) {
+          _bindUtf8(ff, stmt, 6, extraText);
+        } else {
+          ff.bindNull(stmt, 6);
+        }
+        if (blob != null) {
+          _bindBlob(ff, stmt, 7, blob);
+        } else {
+          ff.bindNull(stmt, 7);
+        }
+        ff.bindInt64(stmt, 8, byteSize);
+        ff.bindInt64(stmt, 9, now);
         ff.step(stmt);
       },
     );
@@ -503,7 +619,7 @@ WHERE id IN (
       ff,
       db,
       '''
-SELECT id, kind, mime, content_hash, text_content, blob_content, byte_size, pinned, created_at, updated_at
+SELECT id, kind, mime, content_hash, text_content, extra_mime, extra_text, blob_content, byte_size, pinned, created_at, updated_at
 FROM clipboard_items
 ORDER BY pinned DESC, updated_at DESC, id DESC
 LIMIT ?1;
@@ -518,23 +634,35 @@ LIMIT ?1;
           final text = ff.columnType(stmt, 4) == _sqliteNull
               ? null
               : _readText(ff, stmt, 4);
-          final imageBytes = ff.columnType(stmt, 5) == _sqliteNull
+          final extraMime = ff.columnType(stmt, 5) == _sqliteNull
               ? null
-              : _readBlob(ff, stmt, 5);
-          final byteSize = ff.columnInt64(stmt, 6);
-          final pinned = ff.columnInt(stmt, 7) != 0;
-          final createdAt = ff.columnInt64(stmt, 8);
-          final updatedAt = ff.columnInt64(stmt, 9);
+              : _readText(ff, stmt, 5);
+          final extraText = ff.columnType(stmt, 6) == _sqliteNull
+              ? null
+              : _readText(ff, stmt, 6);
+          final imageBytes = ff.columnType(stmt, 7) == _sqliteNull
+              ? null
+              : _readBlob(ff, stmt, 7);
+          final byteSize = ff.columnInt64(stmt, 8);
+          final pinned = ff.columnInt(stmt, 9) != 0;
+          final createdAt = ff.columnInt64(stmt, 10);
+          final updatedAt = ff.columnInt64(stmt, 11);
+
+          final kind = switch (kindStr) {
+            'image' => ClipboardEntryKind.image,
+            'files' => ClipboardEntryKind.files,
+            _ => ClipboardEntryKind.text,
+          };
 
           items.add(
             ClipboardEntry(
               id: id,
-              kind: kindStr == 'image'
-                  ? ClipboardEntryKind.image
-                  : ClipboardEntryKind.text,
+              kind: kind,
               mime: mime,
               contentHash: hash,
               text: text,
+              extraMime: extraMime,
+              extraText: extraText,
               imageBytes: imageBytes,
               byteSize: byteSize,
               pinned: pinned,
@@ -651,6 +779,8 @@ LIMIT ?1;
 UPDATE clipboard_items
 SET content_hash = ?1,
     text_content = ?2,
+    extra_mime = NULL,
+    extra_text = NULL,
     byte_size = ?3,
     pinned = ?4,
     updated_at = ?5

@@ -72,11 +72,17 @@ class _ClipboardEntryCardState extends State<_ClipboardEntryCard> {
     final l10n = AppLocalizations.of(context);
     final entry = widget.entry;
     final isImage = entry.kind == ClipboardEntryKind.image;
+    final isFiles = entry.kind == ClipboardEntryKind.files;
+    final canEdit = entry.kind == ClipboardEntryKind.text;
     final text = entry.text ?? '';
     final preview = _ClipboardPanelState._previewText(text);
+    final filePaths = isFiles ? entry.filePaths : const <String>[];
+    final richTag = entry.richFormatTag;
     final metaLabel = isImage
         ? '${l10n.clipboardImageLabel(widget.sizeLabel)} · ${widget.timeLabel}'
-        : '${l10n.clipboardCharsCount(text.length)} · ${widget.timeLabel}';
+        : (isFiles
+            ? '${filePaths.length} ${filePaths.length == 1 ? 'file' : 'files'} · ${widget.timeLabel}'
+            : '${l10n.clipboardCharsCount(text.length)} · ${widget.timeLabel}');
 
     final cardColor = widget.isEditing
         ? MarialShadeColors.surfaceEffect1(scheme)
@@ -157,6 +163,8 @@ class _ClipboardEntryCardState extends State<_ClipboardEntryCard> {
                                 ),
                               ),
                             )
+                          else if (isFiles)
+                            _buildFilesPreview(scheme, filePaths)
                           else
                             Text(
                               preview.isEmpty ? ' ' : preview,
@@ -180,6 +188,29 @@ class _ClipboardEntryCardState extends State<_ClipboardEntryCard> {
                                     color: scheme.primary,
                                   ),
                                   const SizedBox(width: 4),
+                                ],
+                                if (richTag != null) ...[
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 5,
+                                      vertical: 0.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: scheme.secondaryContainer
+                                          .withValues(alpha: 0.72),
+                                      borderRadius: BorderRadius.circular(5),
+                                    ),
+                                    child: Text(
+                                      richTag,
+                                      style: TextStyle(
+                                        color: scheme.onSecondaryContainer,
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w700,
+                                        height: 1.25,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
                                 ],
                                 Expanded(
                                   child: Text(
@@ -217,7 +248,7 @@ class _ClipboardEntryCardState extends State<_ClipboardEntryCard> {
                                     ),
                                     const SizedBox(width: 6),
                                   ],
-                                  if (!isImage &&
+                                  if (canEdit &&
                                       widget.onStartEdit != null) ...[
                                     Expanded(
                                       child: _ExpandedActionButton(
@@ -303,7 +334,7 @@ class _ClipboardEntryCardState extends State<_ClipboardEntryCard> {
                                     : scheme.primary,
                                 onTap: widget.onAlternateAction!,
                               ),
-                            if (!isImage && widget.onStartEdit != null)
+                            if (canEdit && widget.onStartEdit != null)
                               _HoverPillButton(
                                 icon: Icons.edit_outlined,
                                 tooltip: l10n.clipboardEditTooltip,
@@ -343,6 +374,65 @@ class _ClipboardEntryCardState extends State<_ClipboardEntryCard> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildFilesPreview(ColorScheme scheme, List<String> paths) {
+    final shown = paths.take(3).toList(growable: false);
+    final overflow = paths.length - shown.length;
+    String displayName(String path) {
+      final clean = path.endsWith('/') && path.length > 1
+          ? path.substring(0, path.length - 1)
+          : path;
+      final idx = clean.lastIndexOf('/');
+      return idx >= 0 && idx + 1 < clean.length
+          ? clean.substring(idx + 1)
+          : clean;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < shown.length; i++) ...[
+          if (i > 0) const SizedBox(height: 3),
+          Row(
+            children: [
+              Icon(
+                Icons.description_outlined,
+                size: 15,
+                color: scheme.primary,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  displayName(shown[i]),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: scheme.onSurface,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    height: 1.3,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+        if (overflow > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 2, left: 21),
+            child: Text(
+              '+$overflow',
+              style: TextStyle(
+                color: scheme.onSurfaceVariant,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+      ],
     );
   }
 

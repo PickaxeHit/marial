@@ -91,4 +91,49 @@ void main() {
     expect(after.firstWhere((e) => e.id == txtRow.id).text, 'keep me');
     expect(after.firstWhere((e) => e.id == imgRow.id).byteSize, 4);
   });
+
+  test('upsertFiles persists URI list and parses local file paths', () {
+    store.upsertFiles([
+      'file:///home/user/My%20Photo.png',
+      'file:///home/user/report.pdf',
+    ]);
+    final items = store.listItems();
+    expect(items, hasLength(1));
+    final entry = items.first;
+    expect(entry.kind, ClipboardEntryKind.files);
+    expect(entry.mime, 'text/uri-list');
+    expect(entry.fileUris, [
+      'file:///home/user/My%20Photo.png',
+      'file:///home/user/report.pdf',
+    ]);
+    expect(entry.filePaths, [
+      '/home/user/My Photo.png',
+      '/home/user/report.pdf',
+    ]);
+    expect(store.updateText(entry.id, 'cannot edit files'), isFalse);
+  });
+
+  test('upsertText stores companion rich MIME and updateText clears it', () {
+    store.upsertText(
+      'A\tB\n1\t2',
+      richMime: 'text/html',
+      richText: '<table><tr><td>A</td><td>B</td></tr></table>',
+    );
+    final items = store.listItems();
+    expect(items, hasLength(1));
+    final entry = items.first;
+    expect(entry.kind, ClipboardEntryKind.text);
+    expect(entry.hasRichFormat, isTrue);
+    expect(entry.isTable, isTrue);
+    expect(entry.richFormatTag, 'TABLE');
+    expect(entry.extraMime, 'text/html');
+    expect(entry.extraText, contains('<table>'));
+
+    expect(store.updateText(entry.id, 'edited plain'), isTrue);
+    final updated = store.listItems().first;
+    expect(updated.text, 'edited plain');
+    expect(updated.hasRichFormat, isFalse);
+    expect(updated.extraMime, isNull);
+    expect(updated.extraText, isNull);
+  });
 }

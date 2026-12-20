@@ -59,7 +59,15 @@ class ClipboardController extends ChangeNotifier {
       if (_pinnedOnly && !entry.pinned) return false;
       if (q.isEmpty) return true;
       if (entry.kind == ClipboardEntryKind.text) {
-        return (entry.text ?? '').toLowerCase().contains(q);
+        final textMatch = (entry.text ?? '').toLowerCase().contains(q);
+        final tagMatch =
+            (entry.richFormatTag ?? '').toLowerCase().contains(q);
+        return textMatch || tagMatch;
+      }
+      if (entry.kind == ClipboardEntryKind.files) {
+        return entry.filePaths.any((p) => p.toLowerCase().contains(q)) ||
+            entry.mime.toLowerCase().contains(q) ||
+            'file'.contains(q);
       }
       return entry.mime.toLowerCase().contains(q) || 'image'.contains(q);
     }).toList(growable: false);
@@ -120,6 +128,9 @@ class ClipboardController extends ChangeNotifier {
         final entry = list[i];
         if (entry.kind == ClipboardEntryKind.image) {
           listH += 164;
+        } else if (entry.kind == ClipboardEntryKind.files) {
+          final count = entry.filePaths.length;
+          listH += count <= 1 ? 76 : (count == 2 ? 96 : 114);
         } else {
           final len = (entry.text ?? '').trim().length;
           listH += len <= 36 ? 64 : (len <= 80 ? 82 : 100);

@@ -249,6 +249,9 @@ class _ClipboardPanelState extends State<ClipboardPanel>
         } else {
           if (entry.kind == ClipboardEntryKind.image) {
             cardH = _imageCardHeight;
+          } else if (entry.kind == ClipboardEntryKind.files) {
+            final count = entry.filePaths.length;
+            cardH = count <= 1 ? 76.0 : (count == 2 ? 96.0 : 114.0);
           } else {
             final display = _previewText(entry.text ?? '');
             final tp = TextPainter(

@@ -79,7 +79,22 @@ class ClipboardService {
     if (kind == 'text') {
       final text = payload['text'] as String?;
       if (text == null || text.isEmpty) return false;
-      _store.upsertText(text, mime: mime);
+      final richMime = payload['richMime'] as String?;
+      final richText = payload['richText'] as String?;
+      _store.upsertText(
+        text,
+        mime: mime,
+        richMime: (richMime != null && richMime.isNotEmpty) ? richMime : null,
+        richText: (richText != null && richText.isNotEmpty) ? richText : null,
+      );
+      return true;
+    }
+    if (kind == 'files') {
+      final raw = payload['text'] as String?;
+      if (raw == null || raw.isEmpty) return false;
+      final uris = ClipboardEntry.parseUriList(raw);
+      if (uris.isEmpty) return false;
+      _store.upsertFiles(uris);
       return true;
     }
     if (kind == 'image') {
@@ -118,8 +133,23 @@ class ClipboardService {
       if (entry.kind == ClipboardEntryKind.text && entry.text != null) {
         ok = await _channel.invokeMethod<bool>('setText', {
               'text': entry.text!,
+              if (entry.hasRichFormat) 'richMime': entry.extraMime!,
+              if (entry.hasRichFormat) 'richText': entry.extraText!,
             }) ??
             false;
+      } else if (entry.kind == ClipboardEntryKind.files) {
+        final uris = entry.fileUris;
+        if (uris.isNotEmpty) {
+          final uriList = '${uris.join('\r\n')}\r\n';
+          final gnomeCopied = 'copy\n${uris.join('\n')}';
+          final plainText = entry.filePaths.join('\n');
+          ok = await _channel.invokeMethod<bool>('setFiles', {
+                'uriList': uriList,
+                'gnomeCopiedFiles': gnomeCopied,
+                'plainText': plainText,
+              }) ??
+              false;
+        }
       } else if (entry.kind == ClipboardEntryKind.image &&
           entry.imageBytes != null) {
         ok = await _channel.invokeMethod<bool>('setImage', {
