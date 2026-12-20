@@ -8,6 +8,7 @@ import 'package:scroll_animator/scroll_animator.dart';
 import '../../l10n/l10n.dart';
 import '../../services/battery_service.dart';
 import '../../services/bluetooth_service.dart';
+import '../../services/external_tile_service.dart';
 import '../../services/proxy_service.dart';
 import '../../state/quick_settings_controller.dart';
 import '../theme/marial_theme.dart';
@@ -124,12 +125,12 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
   bool _closingPowerMenu = false;
   Rect? _powerBtnRect;
   bool _editingTiles = false;
-  QuickTileId? _selectedEditTile;
-  QuickTileId? _draggingTileId;
+  String? _selectedEditTile;
+  String? _draggingTileId;
   final GlobalKey _tileGridKey = GlobalKey();
   DateTime? _lastDragReorderAt;
-  QuickTileId? _lastDragSwapTargetId;
-  QuickTileId? _resizingTileId;
+  String? _lastDragSwapTargetId;
+  String? _resizingTileId;
   double? _resizeLiveWidth;
   bool _blurApplied = false;
 
@@ -549,6 +550,24 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
     };
   }
 
+  String _tileDisplayNameForConfig(
+    AppLocalizations l10n,
+    QuickSettingsController c,
+    QsTileConfig cfg,
+  ) {
+    if (cfg.builtinId != null) {
+      return _tileDisplayName(l10n, cfg.builtinId!);
+    }
+    return c.externalTileFor(cfg.key)?.label ?? cfg.key;
+  }
+
+  IconData _tileIconForConfig(QuickSettingsController c, QsTileConfig cfg) {
+    if (cfg.builtinId != null) {
+      return _tileIconFor(c, cfg.builtinId!);
+    }
+    return c.externalTileFor(cfg.key)?.iconData ?? Icons.extension_rounded;
+  }
+
   Widget _buildTileForConfig(
     QuickSettingsController c,
     QsTileConfig cfg, {
@@ -557,11 +576,38 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
   }) {
     final l10n = AppLocalizations.of(context);
     final compact = cfg.span == 1;
-    final selected = !forFeedback && _editingTiles && _selectedEditTile == cfg.id;
-    final isResizing = !forFeedback && _editingTiles && _resizingTileId == cfg.id;
+    final selected =
+        !forFeedback && _editingTiles && _selectedEditTile == cfg.key;
+    final isResizing =
+        !forFeedback && _editingTiles && _resizingTileId == cfg.key;
     final liveWidth = isResizing ? _resizeLiveWidth : null;
 
-    final tile = switch (cfg.id) {
+    if (cfg.builtinId == null) {
+      final spec = c.externalTileFor(cfg.key);
+      if (spec == null) return const SizedBox.shrink();
+      final isToggle = spec.kind == ExternalTileKind.toggle;
+      return _QuickTile(
+        icon: spec.iconData,
+        title: spec.label,
+        subtitle: spec.subtitle,
+        active: isToggle && c.isExternalTileActive(spec.id),
+        expandable: false,
+        hasToggle: isToggle,
+        compact: compact,
+        editing: _editingTiles,
+        selected: selected,
+        colWidth: colWidth,
+        liveWidth: liveWidth,
+        isResizing: isResizing,
+        onSelectEdit: () => setState(() => _selectedEditTile = cfg.key),
+        onToggle: () => c.triggerExternalTile(spec.id),
+        onOpenSettings: spec.altExec != null
+            ? () => c.triggerExternalTile(spec.id, alt: true)
+            : null,
+      );
+    }
+
+    final tile = switch (cfg.builtinId!) {
       QuickTileId.internet => _QuickTile(
           key: forFeedback ? null : _tileKeys[QuickTileId.internet],
           icon: _isEthernetItem(c.activeInternet)
@@ -596,7 +642,7 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
           colWidth: colWidth,
           liveWidth: liveWidth,
           isResizing: isResizing,
-          onSelectEdit: () => setState(() => _selectedEditTile = cfg.id),
+          onSelectEdit: () => setState(() => _selectedEditTile = cfg.key),
           onToggle: c.toggleWifi,
           onExpand: () => _openTileOverlay(QuickTileId.internet),
           onOpenSettings: () => c.openSettings('network:wifi'),
@@ -636,7 +682,7 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
           colWidth: colWidth,
           liveWidth: liveWidth,
           isResizing: isResizing,
-          onSelectEdit: () => setState(() => _selectedEditTile = cfg.id),
+          onSelectEdit: () => setState(() => _selectedEditTile = cfg.key),
           onToggle: c.toggleBluetooth,
           onExpand: () => _openTileOverlay(QuickTileId.bluetooth),
           onOpenSettings: () => c.openSettings('bluetooth:power'),
@@ -654,7 +700,7 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
           colWidth: colWidth,
           liveWidth: liveWidth,
           isResizing: isResizing,
-          onSelectEdit: () => setState(() => _selectedEditTile = cfg.id),
+          onSelectEdit: () => setState(() => _selectedEditTile = cfg.key),
           onToggle: () async {
             final toggled = await c.toggleProxy();
             if (!toggled && mounted) {
@@ -679,7 +725,7 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
           colWidth: colWidth,
           liveWidth: liveWidth,
           isResizing: isResizing,
-          onSelectEdit: () => setState(() => _selectedEditTile = cfg.id),
+          onSelectEdit: () => setState(() => _selectedEditTile = cfg.key),
           onToggle: c.toggleDnd,
           onOpenSettings: () => c.openSettings('modes:dnd'),
         ),
@@ -699,7 +745,7 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
           colWidth: colWidth,
           liveWidth: liveWidth,
           isResizing: isResizing,
-          onSelectEdit: () => setState(() => _selectedEditTile = cfg.id),
+          onSelectEdit: () => setState(() => _selectedEditTile = cfg.key),
           onToggle: c.toggleDarkTheme,
           onOpenSettings: () => c.openSettings('display:dark_theme'),
         ),
@@ -720,7 +766,7 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
           colWidth: colWidth,
           liveWidth: liveWidth,
           isResizing: isResizing,
-          onSelectEdit: () => setState(() => _selectedEditTile = cfg.id),
+          onSelectEdit: () => setState(() => _selectedEditTile = cfg.key),
           onToggle: c.toggleAutoRotate,
           onOpenSettings: () => c.openSettings('display:auto_rotate'),
         ),
@@ -741,7 +787,7 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
           colWidth: colWidth,
           liveWidth: liveWidth,
           isResizing: isResizing,
-          onSelectEdit: () => setState(() => _selectedEditTile = cfg.id),
+          onSelectEdit: () => setState(() => _selectedEditTile = cfg.key),
           onToggle: c.toggleNightLight,
           onOpenSettings: () => c.openSettings('display:night_light'),
         ),
@@ -771,7 +817,7 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
           colWidth: colWidth,
           liveWidth: liveWidth,
           isResizing: isResizing,
-          onSelectEdit: () => setState(() => _selectedEditTile = cfg.id),
+          onSelectEdit: () => setState(() => _selectedEditTile = cfg.key),
           onToggle: () => _openTileOverlay(QuickTileId.battery),
           onExpand: () => _openTileOverlay(QuickTileId.battery),
           onOpenSettings: () => c.openSettings('battery:profile'),
@@ -866,6 +912,7 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
                     final colW = math.max(40.0, (gridW - gap * 3) / 4.0);
                     final slots = <({
                       QsTileConfig cfg,
+                      int row,
                       int col,
                       double left,
                       double top,
@@ -879,6 +926,7 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
                         final w = colW * span + gap * (span - 1);
                         slots.add((
                           cfg: cfg,
+                          row: r,
                           col: col,
                           left: pad + col * (colW + gap),
                           top: pad + r * (tileH + gap),
@@ -894,7 +942,7 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
                     final priorityId = _resizingTileId ?? _selectedEditTile;
                     if (_editingTiles && priorityId != null) {
                       final pIdx = orderedSlots.indexWhere(
-                        (s) => s.cfg.id == priorityId,
+                        (s) => s.cfg.key == priorityId,
                       );
                       if (pIdx >= 0) {
                         final p = orderedSlots.removeAt(pIdx);
@@ -904,7 +952,7 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
 
                     final selectedSlot = (_editingTiles && priorityId != null)
                         ? orderedSlots
-                            .where((s) => s.cfg.id == priorityId)
+                            .where((s) => s.cfg.key == priorityId)
                             .firstOrNull
                         : null;
 
@@ -933,27 +981,27 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
                             ),
                           for (final slot in orderedSlots)
                             AnimatedPositioned(
-                              key: ValueKey(slot.cfg.id),
-                              duration: _resizingTileId == slot.cfg.id
+                              key: ValueKey(slot.cfg.key),
+                              duration: _resizingTileId == slot.cfg.key
                                   ? Duration.zero
                                   : MarialTheme.shortMotion,
                               curve: MarialTheme.motionCurve,
                               left: slot.left,
                               top: slot.top,
-                              width: (_resizingTileId == slot.cfg.id &&
+                              width: (_resizingTileId == slot.cfg.key &&
                                       _resizeLiveWidth != null)
                                   ? _resizeLiveWidth!
                                   : slot.width,
                               height: tileH,
                               child: _editingTiles
-                                  ? LongPressDraggable<QuickTileId>(
-                                      data: slot.cfg.id,
+                                  ? LongPressDraggable<String>(
+                                      data: slot.cfg.key,
                                       delay: const Duration(
                                         milliseconds: 220,
                                       ),
                                       onDragStarted: () => setState(() {
                                         _selectedEditTile = null;
-                                        _draggingTileId = slot.cfg.id;
+                                        _draggingTileId = slot.cfg.key;
                                         _lastDragSwapTargetId = null;
                                         _lastDragReorderAt = null;
                                       }),
@@ -994,10 +1042,35 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
                                               BorderRadius.circular(30.0),
                                         ),
                                       ),
-                                      child: _buildTileForConfig(
-                                        c,
-                                        slot.cfg,
-                                        colWidth: colW,
+                                      child: Stack(
+                                        clipBehavior: Clip.none,
+                                        children: [
+                                          _buildTileForConfig(
+                                            c,
+                                            slot.cfg,
+                                            colWidth: colW,
+                                          ),
+                                          if (slot.cfg.pinnedToBar)
+                                            Positioned(
+                                              top: 6,
+                                              right: 8,
+                                              child: IgnorePointer(
+                                                child: Container(
+                                                  width: 18,
+                                                  height: 18,
+                                                  decoration: BoxDecoration(
+                                                    color: scheme.primary,
+                                                    shape: BoxShape.circle,
+                                                  ),
+                                                  child: Icon(
+                                                    Icons.push_pin_rounded,
+                                                    size: 11,
+                                                    color: scheme.onPrimary,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                        ],
                                       ),
                                     )
                                   : _buildTileForConfig(
@@ -1014,7 +1087,7 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
                             Builder(
                               builder: (context) {
                                 final isActivelyResizing =
-                                    _resizingTileId == selectedSlot.cfg.id;
+                                    _resizingTileId == selectedSlot.cfg.key;
                                 final liveW = (isActivelyResizing &&
                                         _resizeLiveWidth != null)
                                     ? _resizeLiveWidth!
@@ -1059,7 +1132,7 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
                             Builder(
                               builder: (context) {
                                 final isActivelyResizing =
-                                    _resizingTileId == selectedSlot.cfg.id;
+                                    _resizingTileId == selectedSlot.cfg.key;
                                 final liveW = (isActivelyResizing &&
                                         _resizeLiveWidth != null)
                                     ? _resizeLiveWidth!
@@ -1110,18 +1183,18 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
                                         pillTop: pillTop,
                                         initialWidth: selectedSlot.width,
                                         onTap: () => c.toggleTileSpan(
-                                          selectedSlot.cfg.id,
+                                          selectedSlot.cfg.key,
                                         ),
                                         onResizeStart: (startWidth) {
                                           setState(() {
                                             _resizingTileId =
-                                                selectedSlot.cfg.id;
+                                                selectedSlot.cfg.key;
                                             _resizeLiveWidth = startWidth;
                                           });
                                         },
                                         onResizeAbsoluteWidth: (rawWidth) {
                                           if (_resizingTileId !=
-                                              selectedSlot.cfg.id) {
+                                              selectedSlot.cfg.key) {
                                             return;
                                           }
                                           final nextW =
@@ -1136,14 +1209,14 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
                                               (targetSpan == 1 ||
                                                   selectedSlot.col <= 2)) {
                                             c.setTileSpan(
-                                              selectedSlot.cfg.id,
+                                              selectedSlot.cfg.key,
                                               targetSpan,
                                             );
                                           }
                                         },
                                         onResizeEnd: (wasTap) {
                                           if (_resizingTileId ==
-                                              selectedSlot.cfg.id) {
+                                              selectedSlot.cfg.key) {
                                             if (!wasTap) {
                                               final finalW = _resizeLiveWidth ??
                                                   selectedSlot.width;
@@ -1152,7 +1225,7 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
                                               if (selectedSlot.cfg.span !=
                                                   targetSpan) {
                                                 c.setTileSpan(
-                                                  selectedSlot.cfg.id,
+                                                  selectedSlot.cfg.key,
                                                   targetSpan,
                                                 );
                                               }
@@ -1174,7 +1247,7 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
                         ),
                       );
                     if (!_editingTiles) return gridWidget;
-                    return DragTarget<QuickTileId>(
+                    return DragTarget<String>(
                       onWillAcceptWithDetails: (_) => true,
                       onLeave: (_) {
                         _lastDragSwapTargetId = null;
@@ -1188,7 +1261,7 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
                             ?.findRenderObject() as RenderBox?;
                         if (box == null || !box.hasSize) return;
                         final draggedSlot = slots
-                            .where((s) => s.cfg.id == details.data)
+                            .where((s) => s.cfg.key == details.data)
                             .firstOrNull;
                         final dragW = draggedSlot?.width ?? colW;
                         final localTopLeft = box.globalToLocal(details.offset);
@@ -1198,6 +1271,7 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
                         );
                         ({
                           QsTileConfig cfg,
+                          int row,
                           int col,
                           double left,
                           double top,
@@ -1212,7 +1286,52 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
                             break;
                           }
                         }
-                        if (hitSlot == null || hitSlot.cfg.id == details.data) {
+                        if (hitSlot == null) {
+                          _lastDragSwapTargetId = null;
+                          // Allow dropping into the empty trailing space of a
+                          // partially-filled row (e.g. col 3 when 3/4 cols used).
+                          final dragSpan =
+                              (draggedSlot?.cfg.span ?? 1).clamp(1, 2);
+                          for (var r = 0; r < rows.length; r++) {
+                            final rowTop = pad + r * (tileH + gap);
+                            if (center.dy < rowTop + 6.0 ||
+                                center.dy > rowTop + tileH - 6.0) {
+                              continue;
+                            }
+                            final row = rows[r];
+                            if (row.isEmpty) continue;
+                            var rowUsed = 0;
+                            var alreadyInRow = false;
+                            for (final t in row) {
+                              rowUsed += t.span.clamp(1, 2);
+                              if (t.key == details.data) alreadyInRow = true;
+                            }
+                            final effectiveUsed =
+                                alreadyInRow ? rowUsed - dragSpan : rowUsed;
+                            if (effectiveUsed + dragSpan > 4) break;
+                            final lastKey = row.last.key;
+                            if (lastKey == details.data) break;
+                            final lastSlot = slots
+                                .where((s) => s.cfg.key == lastKey)
+                                .firstOrNull;
+                            if (lastSlot == null) break;
+                            if (center.dx <=
+                                lastSlot.left + lastSlot.width + 6.0) {
+                              break;
+                            }
+                            final now = DateTime.now();
+                            if (_lastDragReorderAt != null &&
+                                now.difference(_lastDragReorderAt!) <
+                                    const Duration(milliseconds: 180)) {
+                              return;
+                            }
+                            _lastDragReorderAt = now;
+                            c.moveTileAfter(details.data, lastKey);
+                            return;
+                          }
+                          return;
+                        }
+                        if (hitSlot.cfg.key == details.data) {
                           _lastDragSwapTargetId = null;
                           return;
                         }
@@ -1236,7 +1355,7 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
                         // after swapping past a wider tile, center can still
                         // lie inside its new rect; require crossing past its
                         // midpoint away from the dragged tile's current slot.
-                        if (_lastDragSwapTargetId == hitSlot.cfg.id &&
+                        if (_lastDragSwapTargetId == hitSlot.cfg.key &&
                             draggedSlot != null) {
                           if ((hitSlot.top - draggedSlot.top).abs() < 1.0) {
                             final midX = hitSlot.left + hitSlot.width * 0.5;
@@ -1261,8 +1380,12 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
                           }
                         }
                         _lastDragReorderAt = now;
-                        _lastDragSwapTargetId = hitSlot.cfg.id;
-                        c.reorderTile(details.data, hitSlot.cfg.id);
+                        _lastDragSwapTargetId = hitSlot.cfg.key;
+                        c.reorderTile(
+                          details.data,
+                          hitSlot.cfg.key,
+                          targetRow: hitSlot.row,
+                        );
                       },
                       builder: (context, _, _) => gridWidget,
                     );
@@ -1332,6 +1455,37 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
                                     ),
                                   ),
                                   const SizedBox(width: 8),
+                                  Opacity(
+                                    opacity: _selectedEditTile != null
+                                        ? 1.0
+                                        : 0.38,
+                                    child: Tooltip(
+                                      message: _selectedEditTile != null &&
+                                              c.isTilePinnedToBar(
+                                                _selectedEditTile!,
+                                              )
+                                          ? '从顶栏取消固定'
+                                          : '固定到顶栏',
+                                      child: _UtilityIconButton(
+                                        icon: _selectedEditTile != null &&
+                                                c.isTilePinnedToBar(
+                                                  _selectedEditTile!,
+                                                )
+                                            ? Icons.push_pin_rounded
+                                            : Icons.push_pin_outlined,
+                                        active: _selectedEditTile != null &&
+                                            c.isTilePinnedToBar(
+                                              _selectedEditTile!,
+                                            ),
+                                        onTap: _selectedEditTile != null
+                                            ? () => c.toggleTilePinnedToBar(
+                                                  _selectedEditTile!,
+                                                )
+                                            : () {},
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
                                   Material(
                                     color: _selectedEditTile == null
                                         ? scheme.surfaceContainerHighest
@@ -1396,7 +1550,7 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
                                 child: buildTileGrid(),
                               ),
                               const SizedBox(height: 12),
-                              DragTarget<QuickTileId>(
+                              DragTarget<String>(
                                 onWillAcceptWithDetails: (_) => true,
                                 onAcceptWithDetails: (details) {
                                   final id = details.data;
@@ -1491,7 +1645,7 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
                                                     return GestureDetector(
                                                       onTap: () =>
                                                           c.setTileVisible(
-                                                        h.id,
+                                                        h.key,
                                                         true,
                                                       ),
                                                       child: SizedBox(
@@ -1515,9 +1669,9 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
                                                                         .circle,
                                                                   ),
                                                                   child: Icon(
-                                                                    _tileIconFor(
+                                                                    _tileIconForConfig(
                                                                       c,
-                                                                      h.id,
+                                                                      h,
                                                                     ),
                                                                     size: 23,
                                                                     color: scheme
@@ -1553,9 +1707,10 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
                                                               height: 5,
                                                             ),
                                                             Text(
-                                                              _tileDisplayName(
+                                                              _tileDisplayNameForConfig(
                                                                 l10n,
-                                                                h.id,
+                                                                c,
+                                                                h,
                                                               ),
                                                               maxLines: 1,
                                                               overflow:
@@ -1601,80 +1756,84 @@ class _QuickSettingsPanelState extends State<QuickSettingsPanel>
                                     ? _closePowerMenu
                                     : _openPowerMenu,
                               ),
-                              const SizedBox(height: 12),
+                              if (c.hasLightControl || c.hasAudioOutput)
+                                const SizedBox(height: 12),
                               // Row 1: Brightness / Light slider
-                              Row(
-                                children: [
-                                  Opacity(
-                                    opacity: _lightMenuOpen ? 0.0 : 1.0,
-                                    child: _SliderSideButton(
-                                      key: _lightBtnKey,
-                                      icon: _lightChannelIcon(c.lightChannel),
-                                      active: _lightMenuOpen,
-                                      onTap: _lightMenuOpen
-                                          ? _closeLightMenu
-                                          : _openLightMenu,
+                              if (c.hasLightControl)
+                                Row(
+                                  children: [
+                                    Opacity(
+                                      opacity: _lightMenuOpen ? 0.0 : 1.0,
+                                      child: _SliderSideButton(
+                                        key: _lightBtnKey,
+                                        icon: _lightChannelIcon(c.lightChannel),
+                                        active: _lightMenuOpen,
+                                        onTap: _lightMenuOpen
+                                            ? _closeLightMenu
+                                            : _openLightMenu,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: MarialSlider(
-                                      value: c.lightValue,
-                                      onChanged: c.setLightValue,
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: MarialSlider(
+                                        value: c.lightValue,
+                                        onChanged: c.setLightValue,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  _SliderSideTextButton(
-                                    label: 'A',
-                                    enabled: c.lightChannel ==
-                                            LightChannel.display &&
-                                        c.hasAmbientLightSensor,
-                                    active: c.lightChannel ==
-                                            LightChannel.display &&
-                                        c.hasAmbientLightSensor &&
-                                        c.autoBrightness,
-                                    onTap: c.lightChannel ==
-                                                LightChannel.display &&
-                                            c.hasAmbientLightSensor
-                                        ? c.toggleAutoBrightness
-                                        : null,
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
+                                    const SizedBox(width: 10),
+                                    _SliderSideTextButton(
+                                      label: 'A',
+                                      enabled: c.lightChannel ==
+                                              LightChannel.display &&
+                                          c.hasAmbientLightSensor,
+                                      active: c.lightChannel ==
+                                              LightChannel.display &&
+                                          c.hasAmbientLightSensor &&
+                                          c.autoBrightness,
+                                      onTap: c.lightChannel ==
+                                                  LightChannel.display &&
+                                              c.hasAmbientLightSensor
+                                          ? c.toggleAutoBrightness
+                                          : null,
+                                    ),
+                                  ],
+                                ),
+                              if (c.hasLightControl && c.hasAudioOutput)
+                                const SizedBox(height: 10),
                               // Row 2: Volume slider (below Brightness)
-                              Row(
-                                key: _volumeRowKey,
-                                children: [
-                                  _SliderSideButton(
-                                    icon: Icons.volume_up_rounded,
-                                    iconBuilder: (color, size) =>
-                                        AnimatedVolumeIcon(
-                                      volume: c.volume,
-                                      muted: c.muted || c.volume <= 0.01,
-                                      size: size,
-                                      color: color,
+                              if (c.hasAudioOutput)
+                                Row(
+                                  key: _volumeRowKey,
+                                  children: [
+                                    _SliderSideButton(
+                                      icon: Icons.volume_up_rounded,
+                                      iconBuilder: (color, size) =>
+                                          AnimatedVolumeIcon(
+                                        volume: c.volume,
+                                        muted: c.muted || c.volume <= 0.01,
+                                        size: size,
+                                        color: color,
+                                      ),
+                                      active: !c.muted && c.volume > 0.01,
+                                      onTap: c.toggleMute,
                                     ),
-                                    active: !c.muted && c.volume > 0.01,
-                                    onTap: c.toggleMute,
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: MarialSlider(
-                                      value: c.volume,
-                                      onChanged: c.setVolume,
-                                      onChangeEnd: c.commitVolumeSound,
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: MarialSlider(
+                                        value: c.volume,
+                                        onChanged: c.setVolume,
+                                        onChangeEnd: c.commitVolumeSound,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  _SliderSideButton(
-                                    icon: Icons.keyboard_arrow_down_rounded,
-                                    active: _expandedTile == QuickTileId.audio,
-                                    onTap: () =>
-                                        _openTileOverlay(QuickTileId.audio),
-                                  ),
-                                ],
-                              ),
+                                    const SizedBox(width: 10),
+                                    _SliderSideButton(
+                                      icon: Icons.keyboard_arrow_down_rounded,
+                                      active: _expandedTile == QuickTileId.audio,
+                                      onTap: () =>
+                                          _openTileOverlay(QuickTileId.audio),
+                                    ),
+                                  ],
+                                ),
                               const SizedBox(height: 14),
                               buildTileGrid(),
                             ],

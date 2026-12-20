@@ -17,6 +17,7 @@ import '../../state/workspace_controller.dart';
 import '../theme/marial_theme.dart';
 import '../widgets/marial_animated_icons.dart';
 import '../widgets/marial_interaction.dart';
+import 'pinned_tiles_strip.dart';
 import 'system_tray_strip.dart';
 import 'workspace_strip.dart';
 
@@ -82,6 +83,7 @@ class _MarialBarState extends State<MarialBar>
   final GlobalKey _workspaceIslandKey = GlobalKey();
   final GlobalKey _clockIslandKey = GlobalKey();
   final GlobalKey _trayIslandKey = GlobalKey();
+  final GlobalKey _pinnedTilesIslandKey = GlobalKey();
   final GlobalKey _inputIslandKey = GlobalKey();
   final GlobalKey _clipboardAnchorKey = GlobalKey();
   final GlobalKey _qsIslandKey = GlobalKey();
@@ -96,7 +98,8 @@ class _MarialBarState extends State<MarialBar>
   int _lastWsCount = -1;
   bool _lastTrayHasItems = false;
   (int, bool, bool) _lastTrayLayoutKey = (-1, false, false);
-  (bool, bool) _lastQsLayoutKey = (false, false);
+  (bool, bool, int) _lastQsLayoutKey = (false, false, 0);
+  bool _lastPinnedTilesHasItems = false;
   (bool, bool, String) _lastInputLayoutKey = (true, false, '');
   double _immersiveDragDy = 0.0;
 
@@ -108,6 +111,8 @@ class _MarialBarState extends State<MarialBar>
     _lastWsCount =
         widget.workspaceController.workspacesForOutput(widget.outputName).length;
     _lastTrayHasItems = widget.trayController.items.isNotEmpty;
+    _lastPinnedTilesHasItems =
+        widget.quickSettingsController.pinnedBarTiles.isNotEmpty;
     _lastTrayLayoutKey = _trayLayoutKey();
     _lastQsLayoutKey = _qsLayoutKey();
     _lastInputLayoutKey = _inputLayoutKey();
@@ -187,9 +192,13 @@ class _MarialBarState extends State<MarialBar>
     );
   }
 
-  (bool, bool) _qsLayoutKey() {
+  (bool, bool, int) _qsLayoutKey() {
     final q = widget.quickSettingsController;
-    return (q.bluetoothEnabled, q.batteryPercent != null);
+    return (
+      q.bluetoothEnabled,
+      q.batteryPercent != null,
+      q.pinnedBarTiles.length,
+    );
   }
 
   (bool, bool, String) _inputLayoutKey() {
@@ -230,7 +239,16 @@ class _MarialBarState extends State<MarialBar>
   }
 
   void _onQsChanged() {
+    final hasPinned =
+        widget.quickSettingsController.pinnedBarTiles.isNotEmpty;
     final key = _qsLayoutKey();
+    if (hasPinned != _lastPinnedTilesHasItems) {
+      _lastPinnedTilesHasItems = hasPinned;
+      _lastQsLayoutKey = key;
+      if (mounted) setState(() {});
+      _startAnimatedBlurSync();
+      return;
+    }
     if (key == _lastQsLayoutKey) return;
     _lastQsLayoutKey = key;
     _startAnimatedBlurSync();
@@ -325,6 +343,7 @@ class _MarialBarState extends State<MarialBar>
       _workspaceIslandKey,
       _clockIslandKey,
       _trayIslandKey,
+      _pinnedTilesIslandKey,
       _inputIslandKey,
       _qsIslandKey,
     ];
@@ -488,6 +507,10 @@ class _MarialBarState extends State<MarialBar>
                                       key: _trayIslandKey,
                                       isFlat: isFlat,
                                       bgColor: islandBgColor,
+                                      floatingPadding:
+                                          const EdgeInsets.symmetric(
+                                        horizontal: 4.25,
+                                      ),
                                       child: SystemTrayStrip(
                                         controller: widget.trayController,
                                         compact: isFlat,
@@ -500,6 +523,24 @@ class _MarialBarState extends State<MarialBar>
                                             widget.onActivateTrayItem,
                                         onOpenItemMenu:
                                             widget.onOpenTrayItemMenu,
+                                      ),
+                                    ),
+                                    SizedBox(width: isFlat ? 4 : 8),
+                                  ],
+                                  if (widget.quickSettingsController
+                                      .pinnedBarTiles.isNotEmpty) ...[
+                                    _MorphingIsland(
+                                      key: _pinnedTilesIslandKey,
+                                      isFlat: isFlat,
+                                      bgColor: islandBgColor,
+                                      floatingPadding:
+                                          const EdgeInsets.symmetric(
+                                        horizontal: 4.25,
+                                      ),
+                                      child: PinnedTilesStrip(
+                                        controller:
+                                            widget.quickSettingsController,
+                                        compact: isFlat,
                                       ),
                                     ),
                                     SizedBox(width: isFlat ? 4 : 8),

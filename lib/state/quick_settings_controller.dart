@@ -1,8 +1,9 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
 import '../services/audio_service.dart';
 import '../services/battery_service.dart';
 import '../services/bluetooth_service.dart';
+import '../services/external_tile_service.dart';
 import '../services/host_window_service.dart';
 import '../services/light_service.dart';
 import '../services/network_service.dart';
@@ -27,19 +28,51 @@ enum QuickTileId {
 
 class QsTileConfig {
   const QsTileConfig({
-    required this.id,
+    required this.key,
+    this.builtinId,
     required this.span,
     required this.visible,
+    this.pinnedToBar = false,
+    this.newRow = false,
   });
 
-  final QuickTileId id;
+  QsTileConfig.builtin({
+    required QuickTileId id,
+    required int span,
+    required bool visible,
+    bool pinnedToBar = false,
+    bool newRow = false,
+  }) : this(
+          key: id.name,
+          builtinId: id,
+          span: span,
+          visible: visible,
+          pinnedToBar: pinnedToBar,
+          newRow: newRow,
+        );
+
+  final String key;
+  final QuickTileId? builtinId;
   final int span; // 1 (compact), 2 (medium/half), 4 (wide/full)
   final bool visible;
+  final bool pinnedToBar;
+  final bool newRow;
 
-  QsTileConfig copyWith({int? span, bool? visible}) => QsTileConfig(
-        id: id,
+  bool get isExternal => builtinId == null;
+
+  QsTileConfig copyWith({
+    int? span,
+    bool? visible,
+    bool? pinnedToBar,
+    bool? newRow,
+  }) =>
+      QsTileConfig(
+        key: key,
+        builtinId: builtinId,
         span: span ?? this.span,
         visible: visible ?? this.visible,
+        pinnedToBar: pinnedToBar ?? this.pinnedToBar,
+        newRow: newRow ?? this.newRow,
       );
 }
 
@@ -190,6 +223,7 @@ class QuickSettingsController extends ChangeNotifier {
   final ProxyService _proxy;
   final SystemSoundService? _sound;
   final QsLayoutService _layoutService = QsLayoutService();
+  final ExternalTileService _externalTileService = ExternalTileService();
   final PopoverController popover;
 
   StreamSubscription<NetworkSnapshot>? _netSub;
@@ -214,18 +248,23 @@ class QuickSettingsController extends ChangeNotifier {
   static const int panelHeight = 434;
 
   static const List<QsTileConfig> _defaultTileConfigs = [
-    QsTileConfig(id: QuickTileId.internet, span: 2, visible: true),
-    QsTileConfig(id: QuickTileId.bluetooth, span: 2, visible: true),
-    QsTileConfig(id: QuickTileId.proxy, span: 2, visible: true),
-    QsTileConfig(id: QuickTileId.battery, span: 2, visible: true),
-    QsTileConfig(id: QuickTileId.dnd, span: 2, visible: true),
-    QsTileConfig(id: QuickTileId.darkTheme, span: 2, visible: true),
-    QsTileConfig(id: QuickTileId.autoRotate, span: 2, visible: true),
-    QsTileConfig(id: QuickTileId.nightLight, span: 2, visible: true),
+    QsTileConfig(key: 'internet', builtinId: QuickTileId.internet, span: 2, visible: true),
+    QsTileConfig(key: 'bluetooth', builtinId: QuickTileId.bluetooth, span: 2, visible: true),
+    QsTileConfig(key: 'proxy', builtinId: QuickTileId.proxy, span: 2, visible: true),
+    QsTileConfig(key: 'battery', builtinId: QuickTileId.battery, span: 2, visible: true),
+    QsTileConfig(key: 'dnd', builtinId: QuickTileId.dnd, span: 2, visible: true),
+    QsTileConfig(key: 'darkTheme', builtinId: QuickTileId.darkTheme, span: 2, visible: true),
+    QsTileConfig(key: 'autoRotate', builtinId: QuickTileId.autoRotate, span: 2, visible: true),
+    QsTileConfig(key: 'nightLight', builtinId: QuickTileId.nightLight, span: 2, visible: true),
   ];
 
   List<QsTileConfig> _tileConfigs = List<QsTileConfig>.from(_defaultTileConfigs);
   final List<List<QsTileConfig>> _tileUndoStack = [];
+  Map<String, ExternalTileSpec> _externalTiles = {};
+  final Map<String, bool> _externalTileActive = {};
+
+  ExternalTileSpec? externalTileFor(String key) => _externalTiles[key];
+  bool isExternalTileActive(String key) => _externalTileActive[key] ?? false;
 
   bool get canUndoTileLayout => _tileUndoStack.isNotEmpty;
 
@@ -247,14 +286,155 @@ class QuickSettingsController extends ChangeNotifier {
   List<QsTileConfig> get hiddenTiles =>
       _tileConfigs.where((t) => !t.visible).toList(growable: false);
 
-  /// Packs visible tiles greedily into 4-column rows (span 1, 2, or 4).
-  List<List<QsTileConfig>> get packedTileRows {
+  List<QsTileConfig> get pinnedBarTiles =>
+      _tileConfigs.where((t) => t.pinnedToBar).toList(growable: false);
+
+  bool isTilePinnedToBar(String key) {
+    final idx = _tileConfigs.indexWhere((t) => t.key == key);
+    return idx >= 0 && _tileConfigs[idx].pinnedToBar;
+  }
+
+  void toggleTilePinnedToBar(String key) {
+    final idx = _tileConfigs.indexWhere((t) => t.key == key);
+    if (idx < 0) return;
+    _pushTileUndo();
+    _tileConfigs[idx] = _tileConfigs[idx].copyWith(
+      pinnedToBar: !_tileConfigs[idx].pinnedToBar,
+    );
+    _saveTileLayout();
+    notifyListeners();
+  }
+
+  bool isBarTileUnavailable(QsTileConfig cfg) => switch (cfg.builtinId) {
+        QuickTileId.autoRotate => !_hasAccelerometer,
+        QuickTileId.nightLight => !_hasNightLight,
+        _ => false,
+      };
+
+  bool isBarTileActive(QsTileConfig cfg) {
+    if (cfg.builtinId == null) {
+      final spec = _externalTiles[cfg.key];
+      return spec != null &&
+          spec.kind == ExternalTileKind.toggle &&
+          isExternalTileActive(spec.id);
+    }
+    return switch (cfg.builtinId!) {
+      QuickTileId.internet => _wifiEnabled || connectedInternets.isNotEmpty,
+      QuickTileId.bluetooth => _bluetoothEnabled,
+      QuickTileId.proxy => proxyEnabled,
+      QuickTileId.dnd => _dndEnabled,
+      QuickTileId.darkTheme => _darkThemeEnabled,
+      QuickTileId.autoRotate => _hasAccelerometer && _autoRotateEnabled,
+      QuickTileId.nightLight => _hasNightLight && _nightLightEnabled,
+      QuickTileId.battery => batteryCharging ||
+          activePowerProfile == 'power-saver' ||
+          activePowerProfile == 'performance',
+      QuickTileId.audio => !muted && volume > 0.01,
+    };
+  }
+
+  IconData barTileIcon(QsTileConfig cfg) {
+    if (cfg.builtinId == null) {
+      return _externalTiles[cfg.key]?.iconData ?? Icons.extension_rounded;
+    }
+    final activeNet = activeInternet;
+    final isEth = activeNet != null &&
+        (activeNet.id.startsWith('eth:') || activeNet.id.startsWith('eth-'));
+    return switch (cfg.builtinId!) {
+      QuickTileId.internet => isEth
+          ? Icons.settings_ethernet_rounded
+          : (_wifiEnabled ? Icons.wifi_rounded : Icons.wifi_off_rounded),
+      QuickTileId.bluetooth => _bluetoothEnabled
+          ? Icons.bluetooth_rounded
+          : Icons.bluetooth_disabled_rounded,
+      QuickTileId.proxy => Icons.public_rounded,
+      QuickTileId.dnd => Icons.do_not_disturb_on_rounded,
+      QuickTileId.darkTheme => Icons.dark_mode_rounded,
+      QuickTileId.autoRotate => Icons.screen_rotation_rounded,
+      QuickTileId.nightLight => Icons.nightlight_round,
+      QuickTileId.battery => batteryCharging
+          ? Icons.battery_charging_full_rounded
+          : Icons.battery_std_rounded,
+      QuickTileId.audio => Icons.volume_up_rounded,
+    };
+  }
+
+  String barTileLabel(QsTileConfig cfg) {
+    if (cfg.builtinId == null) {
+      return _externalTiles[cfg.key]?.label ?? cfg.key;
+    }
+    return switch (cfg.builtinId!) {
+      QuickTileId.internet => '网络',
+      QuickTileId.bluetooth => '蓝牙',
+      QuickTileId.proxy => '系统代理',
+      QuickTileId.dnd => '勿扰',
+      QuickTileId.darkTheme => '深色主题',
+      QuickTileId.autoRotate => '自动旋转',
+      QuickTileId.nightLight => '夜间护眼',
+      QuickTileId.battery => '电池',
+      QuickTileId.audio => '音量',
+    };
+  }
+
+  Future<void> triggerPinnedBarTile(String key, {bool alt = false}) async {
+    final idx = _tileConfigs.indexWhere((t) => t.key == key);
+    if (idx < 0) return;
+    final cfg = _tileConfigs[idx];
+    if (cfg.builtinId == null) {
+      await triggerExternalTile(key, alt: alt);
+      return;
+    }
+    if (alt) {
+      final page = switch (cfg.builtinId!) {
+        QuickTileId.internet => 'network:wifi',
+        QuickTileId.bluetooth => 'bluetooth:power',
+        QuickTileId.proxy => 'proxy:mode',
+        QuickTileId.battery => 'battery:profile',
+        QuickTileId.dnd => 'modes:dnd',
+        QuickTileId.darkTheme => 'display:dark_theme',
+        QuickTileId.autoRotate => 'display:auto_rotate',
+        QuickTileId.nightLight => 'display:night_light',
+        QuickTileId.audio => 'sound',
+      };
+      openSettings(page);
+      return;
+    }
+    if (isBarTileUnavailable(cfg)) return;
+    switch (cfg.builtinId!) {
+      case QuickTileId.internet:
+        toggleWifi();
+      case QuickTileId.bluetooth:
+        toggleBluetooth();
+      case QuickTileId.proxy:
+        final toggled = await toggleProxy();
+        if (!toggled) {
+          openSettings('proxy:mode');
+        }
+      case QuickTileId.dnd:
+        toggleDnd();
+      case QuickTileId.darkTheme:
+        toggleDarkTheme();
+      case QuickTileId.autoRotate:
+        toggleAutoRotate();
+      case QuickTileId.nightLight:
+        toggleNightLight();
+      case QuickTileId.battery:
+        openSettings('battery:profile');
+      case QuickTileId.audio:
+        toggleMute();
+    }
+  }
+
+  /// Packs visible tiles greedily into 4-column rows (span 1, 2, or 4),
+  /// honoring explicit [QsTileConfig.newRow] breaks.
+  static List<List<QsTileConfig>> _packRows(List<QsTileConfig> tiles) {
     final rows = <List<QsTileConfig>>[];
     var current = <QsTileConfig>[];
     var used = 0;
-    for (final tile in visibleTiles) {
+    for (final tile in tiles) {
+      if (!tile.visible) continue;
       final s = tile.span.clamp(1, 4);
-      if (used + s > 4 && current.isNotEmpty) {
+      if (current.isNotEmpty && (tile.newRow || used + s > 4)) {
         rows.add(current);
         current = <QsTileConfig>[];
         used = 0;
@@ -273,13 +453,32 @@ class QuickSettingsController extends ChangeNotifier {
     return rows;
   }
 
+  static int _rowOfKey(List<QsTileConfig> tiles, String key) {
+    final rows = _packRows(tiles);
+    for (var r = 0; r < rows.length; r++) {
+      for (final t in rows[r]) {
+        if (t.key == key) return r;
+      }
+    }
+    return -1;
+  }
+
+  List<List<QsTileConfig>> get packedTileRows => _packRows(_tileConfigs);
+
   /// Dynamic base QS card height based on actual packed rows (+ optional edit footer).
   int computeBasePanelHeight({bool editing = false}) {
-    // 14 top pad + 34 utility bar + 12 gap + 36 brightness + 10 gap + 36 volume + 14 gap + 14 bottom pad = 170
-    const headerAndSliders = 170;
     final rowCount = packedTileRows.length;
     final tilesH = rowCount == 0 ? 60 : (rowCount * 60 + (rowCount - 1) * 10);
     if (!editing) {
+      // Base: 14 top pad + 34 utility bar + 14 gap before tiles + 14 bottom pad = 76
+      // Brightness slider: +36, Volume slider: +36, 12 gap after utility bar when any slider present,
+      // +10 gap between sliders when both are present.
+      var headerAndSliders = 76;
+      if (hasLightControl && hasAudioOutput) {
+        headerAndSliders += 12 + 36 + 10 + 36;
+      } else if (hasLightControl || hasAudioOutput) {
+        headerAndSliders += 12 + 36;
+      }
       return headerAndSliders + tilesH;
     }
     // In edit mode: sliders hidden, replaced by edit header + bordered grid + always-visible hidden tray
@@ -288,24 +487,124 @@ class QuickSettingsController extends ChangeNotifier {
     return 116 + tilesH + hiddenTrayH;
   }
 
-  void _loadTileLayout() {
-    final saved = _layoutService.load();
-    if (saved == null) return;
-    final byName = {for (final d in _defaultTileConfigs) d.id.name: d.id};
-    final seen = <QuickTileId>{};
-    final merged = <QsTileConfig>[];
-    for (final e in saved) {
-      final id = byName[e.id];
-      if (id == null || seen.contains(id)) continue;
-      seen.add(id);
-      merged.add(QsTileConfig(
-        id: id,
-        span: e.span == 1 ? 1 : 2,
-        visible: e.visible,
+  void reloadExternalTiles({bool notify = true}) {
+    final loaded = _externalTileService.loadAll();
+    final nextMap = <String, ExternalTileSpec>{
+      for (final spec in loaded) spec.id: spec,
+    };
+    final builtinKeys = {for (final d in _defaultTileConfigs) d.key};
+    _externalTiles = nextMap;
+
+    // Remove deleted external tiles while preserving order of existing ones.
+    _tileConfigs = [
+      for (final cfg in _tileConfigs)
+        if (!cfg.isExternal || nextMap.containsKey(cfg.key)) cfg,
+    ];
+    final presentKeys = {for (final cfg in _tileConfigs) cfg.key};
+    for (final spec in loaded) {
+      if (builtinKeys.contains(spec.id) || presentKeys.contains(spec.id)) {
+        continue;
+      }
+      _tileConfigs.add(QsTileConfig(
+        key: spec.id,
+        builtinId: null,
+        span: spec.defaultSpan,
+        visible: true,
       ));
     }
+
+    unawaited(_refreshExternalToggleStates());
+    if (notify) notifyListeners();
+  }
+
+  Future<void> _refreshExternalToggleStates() async {
+    var changed = false;
+    for (final spec in _externalTiles.values) {
+      if (spec.kind != ExternalTileKind.toggle || spec.statusExec == null) {
+        continue;
+      }
+      final active = await _externalTileService.checkToggleStatus(spec);
+      if (_externalTileActive[spec.id] != active) {
+        _externalTileActive[spec.id] = active;
+        changed = true;
+      }
+    }
+    if (changed) notifyListeners();
+  }
+
+  Future<void> triggerExternalTile(String key, {bool alt = false}) async {
+    final spec = _externalTiles[key];
+    if (spec == null) return;
+    final cmd = (alt && spec.altExec != null) ? spec.altExec! : spec.exec;
+    if (spec.closePanel) {
+      await closePanel();
+      await Future<void>.delayed(const Duration(milliseconds: 140));
+    }
+    await _externalTileService.launchCommand(cmd);
+    if (spec.kind == ExternalTileKind.toggle && spec.statusExec != null) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      await _refreshExternalToggleStates();
+    }
+  }
+
+  void _loadTileLayout() {
+    final saved = _layoutService.load();
+    final builtinByKey = {
+      for (final d in _defaultTileConfigs) d.key: d,
+    };
+    if (saved == null) {
+      _tileConfigs = [
+        ..._defaultTileConfigs,
+        for (final spec in _externalTiles.values)
+          if (!builtinByKey.containsKey(spec.id))
+            QsTileConfig(
+              key: spec.id,
+              builtinId: null,
+              span: spec.defaultSpan,
+              visible: true,
+            ),
+      ];
+      return;
+    }
+    final seen = <String>{};
+    final merged = <QsTileConfig>[];
+    for (final e in saved) {
+      if (seen.contains(e.id)) continue;
+      final builtin = builtinByKey[e.id];
+      if (builtin != null) {
+        seen.add(e.id);
+        merged.add(QsTileConfig(
+          key: builtin.key,
+          builtinId: builtin.builtinId,
+          span: e.span == 1 ? 1 : 2,
+          visible: e.visible,
+          pinnedToBar: e.pinnedToBar,
+          newRow: e.newRow,
+        ));
+      } else if (_externalTiles.containsKey(e.id)) {
+        seen.add(e.id);
+        merged.add(QsTileConfig(
+          key: e.id,
+          builtinId: null,
+          span: e.span == 1 ? 1 : 2,
+          visible: e.visible,
+          pinnedToBar: e.pinnedToBar,
+          newRow: e.newRow,
+        ));
+      }
+    }
     for (final d in _defaultTileConfigs) {
-      if (!seen.contains(d.id)) merged.add(d);
+      if (!seen.contains(d.key)) merged.add(d);
+    }
+    for (final spec in _externalTiles.values) {
+      if (!seen.contains(spec.id) && !builtinByKey.containsKey(spec.id)) {
+        merged.add(QsTileConfig(
+          key: spec.id,
+          builtinId: null,
+          span: spec.defaultSpan,
+          visible: true,
+        ));
+      }
     }
     _tileConfigs = merged;
   }
@@ -314,17 +613,19 @@ class QuickSettingsController extends ChangeNotifier {
     _layoutService.save(
       _tileConfigs
           .map((t) => QsTileLayoutEntry(
-                id: t.id.name,
+                id: t.key,
                 span: t.span,
                 visible: t.visible,
+                pinnedToBar: t.pinnedToBar,
+                newRow: t.newRow,
               ))
           .toList(growable: false),
     );
   }
 
-  void setTileSpan(QuickTileId id, int span) {
+  void setTileSpan(String key, int span) {
     final clamped = span == 1 ? 1 : 2;
-    final idx = _tileConfigs.indexWhere((t) => t.id == id);
+    final idx = _tileConfigs.indexWhere((t) => t.key == key);
     if (idx < 0 || _tileConfigs[idx].span == clamped) return;
     _pushTileUndo();
     _tileConfigs[idx] = _tileConfigs[idx].copyWith(span: clamped);
@@ -332,30 +633,108 @@ class QuickSettingsController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void toggleTileSpan(QuickTileId id) {
-    final idx = _tileConfigs.indexWhere((t) => t.id == id);
+  void toggleTileSpan(String key) {
+    final idx = _tileConfigs.indexWhere((t) => t.key == key);
     if (idx < 0) return;
-    setTileSpan(id, _tileConfigs[idx].span == 1 ? 2 : 1);
+    setTileSpan(key, _tileConfigs[idx].span == 1 ? 2 : 1);
   }
 
-  void setTileVisible(QuickTileId id, bool visible) {
-    final idx = _tileConfigs.indexWhere((t) => t.id == id);
+  void setTileVisible(String key, bool visible) {
+    final idx = _tileConfigs.indexWhere((t) => t.key == key);
     if (idx < 0) return;
     if (_tileConfigs[idx].visible == visible) return;
     _pushTileUndo();
-    _tileConfigs[idx] = _tileConfigs[idx].copyWith(visible: visible);
+    _tileConfigs[idx] = _tileConfigs[idx].copyWith(
+      visible: visible,
+      newRow: visible ? _tileConfigs[idx].newRow : false,
+    );
     _saveTileLayout();
     notifyListeners();
   }
 
-  void reorderTile(QuickTileId fromId, QuickTileId toId) {
-    if (fromId == toId) return;
-    final fromIdx = _tileConfigs.indexWhere((t) => t.id == fromId);
-    final toIdx = _tileConfigs.indexWhere((t) => t.id == toId);
+  void reorderTile(String fromKey, String toKey, {int? targetRow}) {
+    if (fromKey == toKey) return;
+    final fromIdx = _tileConfigs.indexWhere((t) => t.key == fromKey);
+    final toIdx = _tileConfigs.indexWhere((t) => t.key == toKey);
     if (fromIdx < 0 || toIdx < 0) return;
+
+    List<QsTileConfig> buildCandidate(
+      int insertAt, {
+      bool setNewRow = false,
+      bool clearTargetNewRow = false,
+    }) {
+      final next = List<QsTileConfig>.from(_tileConfigs);
+      final item = next.removeAt(fromIdx).copyWith(newRow: setNewRow);
+      final clamped = insertAt.clamp(0, next.length);
+      if (clearTargetNewRow &&
+          clamped < next.length &&
+          next[clamped].key == toKey) {
+        next[clamped] = next[clamped].copyWith(newRow: false);
+      }
+      next.insert(clamped, item);
+      return next;
+    }
+
+    List<QsTileConfig> chosen;
+    if (targetRow == null) {
+      chosen = buildCandidate(toIdx);
+    } else if (fromIdx < toIdx) {
+      // Dragging forward/downward: inserting after toKey can spill a tile onto
+      // the row below targetRow when toKey's row is already full. If inserting
+      // before toKey lands cleanly on targetRow, prefer that.
+      final after = buildCandidate(toIdx);
+      if (_rowOfKey(after, fromKey) > targetRow) {
+        final before = buildCandidate(toIdx - 1, clearTargetNewRow: true);
+        if (_rowOfKey(before, fromKey) == targetRow) {
+          chosen = before;
+        } else {
+          final beforeBreak = buildCandidate(
+            toIdx - 1,
+            setNewRow: true,
+            clearTargetNewRow: true,
+          );
+          chosen = _rowOfKey(beforeBreak, fromKey) == targetRow
+              ? beforeBreak
+              : after;
+        }
+      } else {
+        chosen = after;
+      }
+    } else {
+      // Dragging backward/leftward/upward: inserting before toKey can get
+      // pulled up into a previous partially-filled row (e.g. 1x1 pulled into
+      // an open 4th column above). Set newRow when needed to stay on targetRow.
+      final before = buildCandidate(toIdx, clearTargetNewRow: true);
+      if (_rowOfKey(before, fromKey) < targetRow) {
+        final beforeBreak = buildCandidate(
+          toIdx,
+          setNewRow: true,
+          clearTargetNewRow: true,
+        );
+        chosen = _rowOfKey(beforeBreak, fromKey) == targetRow
+            ? beforeBreak
+            : before;
+      } else {
+        chosen = before;
+      }
+    }
+
     _pushTileUndo();
-    final item = _tileConfigs.removeAt(fromIdx);
-    _tileConfigs.insert(toIdx, item);
+    _tileConfigs = chosen;
+    _saveTileLayout();
+    notifyListeners();
+  }
+
+  void moveTileAfter(String fromKey, String afterKey) {
+    if (fromKey == afterKey) return;
+    final fromIdx = _tileConfigs.indexWhere((t) => t.key == fromKey);
+    final afterIdx = _tileConfigs.indexWhere((t) => t.key == afterKey);
+    if (fromIdx < 0 || afterIdx < 0) return;
+    final targetIdx = fromIdx < afterIdx ? afterIdx : afterIdx + 1;
+    if (fromIdx == targetIdx && !_tileConfigs[fromIdx].newRow) return;
+    _pushTileUndo();
+    final item = _tileConfigs.removeAt(fromIdx).copyWith(newRow: false);
+    _tileConfigs.insert(targetIdx.clamp(0, _tileConfigs.length), item);
     _saveTileLayout();
     notifyListeners();
   }
@@ -369,7 +748,16 @@ class QuickSettingsController extends ChangeNotifier {
 
   void resetTileLayout() {
     _pushTileUndo();
-    _tileConfigs = List<QsTileConfig>.from(_defaultTileConfigs);
+    _tileConfigs = [
+      ..._defaultTileConfigs,
+      for (final spec in _externalTiles.values)
+        QsTileConfig(
+          key: spec.id,
+          builtinId: null,
+          span: spec.defaultSpan,
+          visible: true,
+        ),
+    ];
     _saveTileLayout();
     notifyListeners();
   }
@@ -381,7 +769,7 @@ class QuickSettingsController extends ChangeNotifier {
     LightChannel.flashlight: 0.0,
     LightChannel.keyboard: 0.0,
   };
-  Set<LightChannel> _availableLightChannels = const {LightChannel.display};
+  Set<LightChannel> _availableLightChannels = const {};
   bool _autoBrightness = false;
   bool _hasAmbientLightSensor = false;
 
@@ -416,13 +804,16 @@ class QuickSettingsController extends ChangeNotifier {
   List<AudioDeviceItem> _audioDevices = const [];
 
   void _onPopoverChanged() {
-    if (!popover.isOpen) {
+    if (popover.isOpen) {
+      reloadExternalTiles(notify: false);
+    } else {
       stopAllPanelScans();
     }
     notifyListeners();
   }
 
   Future<void> start() async {
+    reloadExternalTiles(notify: false);
     _loadTileLayout();
     _netSub = _network.snapshots.listen(_onNetwork);
     _btSub = _bluetooth.snapshots.listen(_onBluetooth);
@@ -515,6 +906,19 @@ class QuickSettingsController extends ChangeNotifier {
     _availableLightChannels = {
       for (final ch in s.availableChannels) _fromLightId(ch),
     };
+    if (_availableLightChannels.isNotEmpty &&
+        !_availableLightChannels.contains(_lightChannel)) {
+      const preferredOrder = [
+        LightChannel.display,
+        LightChannel.externalDisplay,
+        LightChannel.keyboard,
+        LightChannel.flashlight,
+      ];
+      _lightChannel = preferredOrder.firstWhere(
+        _availableLightChannels.contains,
+        orElse: () => _availableLightChannels.first,
+      );
+    }
     _autoBrightness = s.autoBrightness;
     _hasAmbientLightSensor = s.hasAmbientLightSensor;
     notifyListeners();
@@ -562,6 +966,8 @@ class QuickSettingsController extends ChangeNotifier {
   double get lightValue => _lightLevels[_lightChannel] ?? 0.5;
   double lightLevelFor(LightChannel ch) => _lightLevels[ch] ?? 0.0;
   Set<LightChannel> get availableLightChannels => _availableLightChannels;
+  bool get hasLightControl => _availableLightChannels.isNotEmpty;
+  bool get hasAudioOutput => _audioDevices.any((d) => !d.isInput);
   bool get autoBrightness => _autoBrightness;
   bool get hasAmbientLightSensor => _hasAmbientLightSensor;
 

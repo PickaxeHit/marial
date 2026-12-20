@@ -128,9 +128,9 @@ class SystemTrayStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final hitSize = compact ? 26.0 : 28.0;
-    final hitHeight = compact ? 34.0 : 28.0;
-    final gap = compact ? 1.0 : 2.0;
+    final hitSize = compact ? 28.0 : 32.0;
+    final hitHeight = compact ? 34.0 : 38.0;
+    final gap = compact ? 4.0 : 5.0;
 
     return ListenableBuilder(
       listenable: controller,
@@ -258,13 +258,26 @@ class _TrayBarIcon extends StatefulWidget {
 class _TrayBarIconState extends State<_TrayBarIcon> {
   Offset? _touchDragOrigin;
   bool _touchDragged = false;
+  bool _hovered = false;
+  bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final hitSize = widget.compact ? 26.0 : 28.0;
-    final hitHeight = widget.compact ? 34.0 : 28.0;
-    final iconSize = widget.compact ? 15.5 : 16.5;
+    final hitSize = widget.compact ? 28.0 : 32.0;
+    final hitHeight = widget.compact ? 34.0 : 38.0;
+    final iconSize = widget.compact ? 16.0 : 18.0;
+
+    final Color bg;
+    if (widget.active) {
+      bg = scheme.primaryContainer;
+    } else if (_pressed) {
+      bg = scheme.primary.withValues(alpha: 0.16);
+    } else if (_hovered) {
+      bg = scheme.primary.withValues(alpha: 0.10);
+    } else {
+      bg = Colors.transparent;
+    }
 
     return ListenableBuilder(
       listenable: MarialInteractionPreferences.instance,
@@ -275,6 +288,17 @@ class _TrayBarIconState extends State<_TrayBarIcon> {
 
         final iconCore = MouseRegion(
           cursor: SystemMouseCursors.click,
+          onEnter: (_) {
+            if (!_hovered) setState(() => _hovered = true);
+          },
+          onExit: (_) {
+            if (_hovered || _pressed) {
+              setState(() {
+                _hovered = false;
+                _pressed = false;
+              });
+            }
+          },
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: widget.onActivate,
@@ -283,51 +307,45 @@ class _TrayBarIconState extends State<_TrayBarIcon> {
               width: hitSize,
               height: hitHeight,
               child: Center(
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(
-                    onTap: widget.onActivate,
-                    onSecondaryTap: mouseSecondary,
-                    borderRadius: BorderRadius.circular(hitSize / 2),
-                    hoverColor: scheme.onSurface.withValues(alpha: 0.08),
-                    child: AnimatedContainer(
-                      duration: MarialTheme.shortMotion,
-                      curve: MarialTheme.motionCurve,
-                      width: hitSize,
-                      height: hitSize,
-                      decoration: BoxDecoration(
-                        color: widget.active
-                            ? scheme.primaryContainer
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(hitSize / 2),
-                      ),
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          TrayItemIcon(
-                            item: widget.item,
-                            size: iconSize,
-                            color: widget.active
-                                ? scheme.onPrimaryContainer
-                                : (widget.item.attention
-                                    ? scheme.primary
-                                    : scheme.onSurfaceVariant),
-                          ),
-                          if (widget.item.attention)
-                            Positioned(
-                              right: widget.compact ? 3 : 4,
-                              top: widget.compact ? 3 : 4,
-                              child: Container(
-                                width: 5,
-                                height: 5,
-                                decoration: BoxDecoration(
-                                  color: scheme.primary,
-                                  shape: BoxShape.circle,
-                                ),
+                child: AnimatedScale(
+                  scale: _pressed ? 0.92 : 1.0,
+                  duration: const Duration(milliseconds: 80),
+                  curve: Curves.easeOut,
+                  child: AnimatedContainer(
+                    duration: MarialTheme.shortMotion,
+                    curve: MarialTheme.motionCurve,
+                    width: hitSize,
+                    height: hitSize,
+                    decoration: BoxDecoration(
+                      color: bg,
+                      borderRadius: BorderRadius.circular(hitSize / 2),
+                    ),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        TrayItemIcon(
+                          item: widget.item,
+                          size: iconSize,
+                          color: widget.active
+                              ? scheme.onPrimaryContainer
+                              : (widget.item.attention
+                                  ? scheme.primary
+                                  : scheme.onSurface),
+                        ),
+                        if (widget.item.attention)
+                          Positioned(
+                            right: widget.compact ? 3 : 4,
+                            top: widget.compact ? 3 : 4,
+                            child: Container(
+                              width: 5,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                color: scheme.primary,
+                                shape: BoxShape.circle,
                               ),
                             ),
-                        ],
-                      ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
@@ -339,7 +357,7 @@ class _TrayBarIconState extends State<_TrayBarIcon> {
         final feedback = Material(
           color: scheme.surfaceContainerHighest,
           elevation: 6,
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(hitSize / 2),
           child: SizedBox(
             width: hitSize,
             height: hitSize,
@@ -361,6 +379,7 @@ class _TrayBarIconState extends State<_TrayBarIcon> {
                     onDragStarted: () {
                       _touchDragOrigin = null;
                       _touchDragged = false;
+                      if (_pressed) setState(() => _pressed = false);
                     },
                     onDragUpdate: (details) {
                       _touchDragOrigin ??= details.globalPosition;
@@ -388,6 +407,9 @@ class _TrayBarIconState extends State<_TrayBarIcon> {
                   )
                 : Draggable<String>(
                     data: widget.item.id,
+                    onDragStarted: () {
+                      if (_pressed) setState(() => _pressed = false);
+                    },
                     feedback: feedback,
                     childWhenDragging:
                         SizedBox(width: hitSize, height: hitHeight),
@@ -395,11 +417,18 @@ class _TrayBarIconState extends State<_TrayBarIcon> {
                   );
 
         return Listener(
-          onPointerDown: (e) =>
-              widget.controller.updateLastPointerKind(e.kind, notify: false),
-          onPointerUp: (e) => widget.controller.updateLastPointerKind(e.kind),
-          onPointerCancel: (e) =>
-              widget.controller.updateLastPointerKind(e.kind),
+          onPointerDown: (e) {
+            widget.controller.updateLastPointerKind(e.kind, notify: false);
+            if (!_pressed) setState(() => _pressed = true);
+          },
+          onPointerUp: (e) {
+            widget.controller.updateLastPointerKind(e.kind);
+            if (_pressed) setState(() => _pressed = false);
+          },
+          onPointerCancel: (e) {
+            widget.controller.updateLastPointerKind(e.kind);
+            if (_pressed) setState(() => _pressed = false);
+          },
           child: draggableChild,
         );
       },
@@ -407,7 +436,7 @@ class _TrayBarIconState extends State<_TrayBarIcon> {
   }
 }
 
-class _TrayToggleButton extends StatelessWidget {
+class _TrayToggleButton extends StatefulWidget {
   const _TrayToggleButton({
     required this.isOpen,
     required this.hasHidden,
@@ -425,53 +454,87 @@ class _TrayToggleButton extends StatelessWidget {
   final VoidCallback? onPrepare;
 
   @override
+  State<_TrayToggleButton> createState() => _TrayToggleButtonState();
+}
+
+class _TrayToggleButtonState extends State<_TrayToggleButton> {
+  bool _hovered = false;
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
-    final size = compact ? 24.0 : 28.0;
-    final hitW = compact ? 30.0 : size;
-    final hitH = compact ? 36.0 : size;
+    final size = widget.compact ? 28.0 : 32.0;
+    final hitH = widget.compact ? 34.0 : 38.0;
+    final scheme = widget.scheme;
+
+    final Color bg;
+    if (widget.isOpen) {
+      bg = scheme.primaryContainer;
+    } else if (_pressed) {
+      bg = scheme.primary.withValues(alpha: 0.16);
+    } else if (_hovered) {
+      bg = scheme.primary.withValues(alpha: 0.10);
+    } else {
+      bg = Colors.transparent;
+    }
 
     return Listener(
       behavior: HitTestBehavior.translucent,
-      onPointerDown: (_) => onPrepare?.call(),
+      onPointerDown: (_) {
+        widget.onPrepare?.call();
+        if (!_pressed) setState(() => _pressed = true);
+      },
+      onPointerUp: (_) {
+        if (_pressed) setState(() => _pressed = false);
+      },
+      onPointerCancel: (_) {
+        if (_pressed) setState(() => _pressed = false);
+      },
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
+        onEnter: (_) {
+          if (!_hovered) setState(() => _hovered = true);
+        },
+        onExit: (_) {
+          if (_hovered || _pressed) {
+            setState(() {
+              _hovered = false;
+              _pressed = false;
+            });
+          }
+        },
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: onTap,
+          onTap: widget.onTap,
           child: SizedBox(
-            width: hitW,
+            width: size,
             height: hitH,
             child: Center(
-              child: Material(
-                type: MaterialType.transparency,
-                child: InkWell(
-                  onTap: onTap,
-                  borderRadius: BorderRadius.circular(size / 2),
-                  child: AnimatedContainer(
+              child: AnimatedScale(
+                scale: _pressed ? 0.92 : 1.0,
+                duration: const Duration(milliseconds: 80),
+                curve: Curves.easeOut,
+                child: AnimatedContainer(
+                  duration: MarialTheme.shortMotion,
+                  curve: MarialTheme.motionCurve,
+                  width: size,
+                  height: size,
+                  decoration: BoxDecoration(
+                    color: bg,
+                    borderRadius: BorderRadius.circular(size / 2),
+                  ),
+                  child: AnimatedRotation(
+                    turns: widget.isOpen ? 0.5 : 0.0,
                     duration: MarialTheme.shortMotion,
                     curve: MarialTheme.motionCurve,
-                    width: size,
-                    height: size,
-                    decoration: BoxDecoration(
-                      color: isOpen
-                          ? scheme.primaryContainer
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(size / 2),
-                    ),
-                    child: AnimatedRotation(
-                      turns: isOpen ? 0.5 : 0.0,
-                      duration: MarialTheme.shortMotion,
-                      curve: MarialTheme.motionCurve,
-                      child: Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        size: compact ? 17 : 18,
-                        color: isOpen
-                            ? scheme.onPrimaryContainer
-                            : (hasHidden
-                                ? scheme.onSurfaceVariant
-                                : scheme.onSurfaceVariant
-                                    .withValues(alpha: 0.65)),
-                      ),
+                    child: Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: widget.compact ? 17 : 18,
+                      color: widget.isOpen
+                          ? scheme.onPrimaryContainer
+                          : (widget.hasHidden
+                              ? scheme.onSurface
+                              : scheme.onSurface.withValues(alpha: 0.65)),
                     ),
                   ),
                 ),

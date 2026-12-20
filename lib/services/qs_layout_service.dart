@@ -6,22 +6,36 @@ class QsTileLayoutEntry {
     required this.id,
     required this.span,
     required this.visible,
+    this.pinnedToBar = false,
+    this.newRow = false,
   });
 
   final String id;
   final int span; // 1 (1x1 compact), 2 (2x1 pill)
   final bool visible;
+  final bool pinnedToBar;
+  final bool newRow;
 
-  QsTileLayoutEntry copyWith({int? span, bool? visible}) => QsTileLayoutEntry(
+  QsTileLayoutEntry copyWith({
+    int? span,
+    bool? visible,
+    bool? pinnedToBar,
+    bool? newRow,
+  }) =>
+      QsTileLayoutEntry(
         id: id,
         span: span ?? this.span,
         visible: visible ?? this.visible,
+        pinnedToBar: pinnedToBar ?? this.pinnedToBar,
+        newRow: newRow ?? this.newRow,
       );
 
   Map<String, dynamic> toJson() => {
         'id': id,
         'span': span,
         'visible': visible,
+        if (pinnedToBar) 'pinned': true,
+        if (newRow) 'newRow': true,
       };
 
   static QsTileLayoutEntry? fromJson(dynamic raw) {
@@ -29,12 +43,16 @@ class QsTileLayoutEntry {
     final id = raw['id'];
     final span = raw['span'];
     final visible = raw['visible'];
+    final pinned = raw['pinned'];
+    final newRow = raw['newRow'];
     if (id is! String) return null;
     final parsedSpan = (span is int && span == 1) ? 1 : 2;
     return QsTileLayoutEntry(
       id: id,
       span: parsedSpan,
       visible: visible is bool ? visible : true,
+      pinnedToBar: pinned is bool ? pinned : false,
+      newRow: newRow is bool ? newRow : false,
     );
   }
 }
