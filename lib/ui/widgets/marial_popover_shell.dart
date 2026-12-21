@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' show lerpDouble;
+import 'dart:ui' as ui show Image, lerpDouble;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../state/bar_mode_controller.dart';
@@ -58,6 +59,7 @@ class MarialPopoverShell extends StatefulWidget {
 class _MarialPopoverShellState extends State<MarialPopoverShell>
     with SingleTickerProviderStateMixin {
   final FocusScopeNode _focusScopeNode = FocusScopeNode();
+  final GlobalKey _cardBoundaryKey = GlobalKey();
   late final AnimationController _animController;
   late final CurvedAnimation _curve;
   late final Animation<Offset> _slideAnim;
@@ -65,6 +67,7 @@ class _MarialPopoverShellState extends State<MarialPopoverShell>
   late final Animation<double> _opacityAnim;
   bool _wasVisible = false;
   DateTime _lastBlurSyncAt = DateTime.fromMillisecondsSinceEpoch(0);
+  ui.Image? _animSnapshot;
 
   bool get _usesBlur =>
       widget.blurBackgroundColor != null || widget.blurAlpha != null;
@@ -101,8 +104,37 @@ class _MarialPopoverShellState extends State<MarialPopoverShell>
         if (!mounted || !widget.controller.isVisible) return;
         _syncAnimatedBlur(force: true);
         _requestInitialFocus();
+        _captureAnimSnapshot();
       });
     }
+  }
+
+  void _captureAnimSnapshot() {
+    if (!mounted || !_animController.isAnimating) return;
+    if (_animSnapshot != null) return;
+    final ro = _cardBoundaryKey.currentContext?.findRenderObject();
+    if (ro is! RenderRepaintBoundary || !ro.hasSize || ro.size.isEmpty) return;
+    try {
+      final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
+      final img = ro.toImageSync(pixelRatio: dpr);
+      if (mounted && _animController.isAnimating) {
+        setState(() => _animSnapshot = img);
+      } else {
+        img.dispose();
+      }
+    } catch (_) {
+      // Fallback to live painting if boundary has not been rasterized yet.
+    }
+  }
+
+  void _clearAnimSnapshot({bool notify = true}) {
+    final img = _animSnapshot;
+    if (img == null) return;
+    _animSnapshot = null;
+    if (notify && mounted) {
+      setState(() {});
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => img.dispose());
   }
 
   void _requestInitialFocus() {
@@ -118,12 +150,15 @@ class _MarialPopoverShellState extends State<MarialPopoverShell>
   void didUpdateWidget(MarialPopoverShell oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.cardSize != oldWidget.cardSize) {
+      _clearAnimSnapshot(notify: false);
       _syncAnimatedBlur();
     }
   }
 
   @override
   void dispose() {
+    _animSnapshot?.dispose();
+    _animSnapshot = null;
     widget.controller.removeListener(_onControllerChanged);
     _animController.removeListener(_syncAnimatedBlur);
     _animController.removeStatusListener(_onAnimStatusChanged);
@@ -156,8 +191,8 @@ class _MarialPopoverShellState extends State<MarialPopoverShell>
       return;
     }
     _lastBlurSyncAt = now;
-    final scale = lerpDouble(0.94, 1.0, t)!;
-    final slideFrac = lerpDouble(-0.03, 0.0, t)!;
+    final scale = ui.lerpDouble(0.94, 1.0, t)!;
+    final slideFrac = ui.lerpDouble(-0.03, 0.0, t)!;
     final surfaceW = widget.controller.contentWidth.toDouble();
     final baseW = widget.cardSize?.width ?? surfaceW;
     final baseH = widget.cardSize?.height ??
@@ -212,12 +247,16 @@ class _MarialPopoverShellState extends State<MarialPopoverShell>
         _usesBlur &&
         widget.controller.isVisible &&
         !widget.controller.isClosing) {
+      _clearAnimSnapshot();
       if (widget.onApplyBlur != null) {
         unawaited(widget.onApplyBlur!.call());
       } else {
         _syncAnimatedBlur(force: true);
       }
+    } else if (status == AnimationStatus.completed) {
+      _clearAnimSnapshot();
     } else if (status == AnimationStatus.dismissed) {
+      _clearAnimSnapshot(notify: false);
       if (_usesBlur) {
         widget.controller.clearBlurRegion(deferCommit: false, force: true);
       }
@@ -228,13 +267,16 @@ class _MarialPopoverShellState extends State<MarialPopoverShell>
   void _onControllerChanged() {
     final visible = widget.controller.isVisible;
     if (!widget.controller.isMounted) {
+      _clearAnimSnapshot(notify: false);
       _animController.value = 0.0;
     } else if (visible && !_wasVisible) {
+      _clearAnimSnapshot(notify: false);
       _animController.forward(from: math.max(0.01, _animController.value));
       _syncAnimatedBlur(force: true);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !widget.controller.isVisible) return;
         _requestInitialFocus();
+        _captureAnimSnapshot();
       });
     } else if (!visible && _wasVisible) {
       _focusScopeNode.unfocus();
@@ -242,13 +284,18 @@ class _MarialPopoverShellState extends State<MarialPopoverShell>
         widget.controller.clearBlurRegion(deferCommit: false, force: true);
       }
       _animController.reverse();
+      _captureAnimSnapshot();
     } else if (visible && _wasVisible && widget.cardSize != null) {
+      _clearAnimSnapshot();
       _syncAnimatedBlur();
     }
     _wasVisible = visible;
   }
 
   KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
+    if (_animSnapshot != null) {
+      _clearAnimSnapshot();
+    }
     if (event is KeyDownEvent &&
         event.logicalKey == LogicalKeyboardKey.escape) {
       if (widget.onEscape?.call() == true) {
@@ -307,49 +354,58 @@ class _MarialPopoverShellState extends State<MarialPopoverShell>
                 );
         }
 
-        final cachedCard = RepaintBoundary(
-          child: widget.clipContent
-              ? ClipRRect(
-                  borderRadius: BorderRadius.circular(widget.borderRadius),
-                  child: Stack(
-                    children: [
-                      Positioned.fill(child: buildBackground()),
-                      cachedContent,
-                      Positioned.fill(
-                        child: IgnorePointer(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              borderRadius:
-                                  BorderRadius.circular(widget.borderRadius),
-                              border: Border.all(
-                                color: MarialShadeColors.panelBorder(scheme),
-                                width: 1,
+        final cachedCard = Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (_) => _clearAnimSnapshot(),
+          child: _SnapshotPaintProxy(
+            snapshot: _animSnapshot,
+            opacity: _opacityAnim,
+            child: RepaintBoundary(
+              key: _cardBoundaryKey,
+              child: widget.clipContent
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(widget.borderRadius),
+                      child: Stack(
+                        children: [
+                          Positioned.fill(child: buildBackground()),
+                          cachedContent,
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(
+                                      widget.borderRadius),
+                                  border: Border.all(
+                                    color: MarialShadeColors.panelBorder(scheme),
+                                    width: 1,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
-                  ),
-                )
-              : Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    if (isExtendBottom)
-                      AnimatedPositioned(
-                        duration: MarialTheme.shortMotion,
-                        curve: MarialTheme.motionCurve,
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        height: effectiveBaseH,
-                        child: buildBackground(),
-                      )
-                    else
-                      Positioned.fill(child: buildBackground()),
-                    cachedContent,
-                  ],
-                ),
+                    )
+                  : Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        if (isExtendBottom)
+                          AnimatedPositioned(
+                            duration: MarialTheme.shortMotion,
+                            curve: MarialTheme.motionCurve,
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            height: effectiveBaseH,
+                            child: buildBackground(),
+                          )
+                        else
+                          Positioned.fill(child: buildBackground()),
+                        cachedContent,
+                      ],
+                    ),
+            ),
+          ),
         );
 
         final animatedCard = SlideTransition(
@@ -358,7 +414,9 @@ class _MarialPopoverShellState extends State<MarialPopoverShell>
             scale: _scaleAnim,
             alignment: widget.scaleAlignment,
             child: FadeTransition(
-              opacity: _opacityAnim,
+              opacity: _animSnapshot != null
+                  ? kAlwaysCompleteAnimation
+                  : _opacityAnim,
               child: cachedCard,
             ),
           ),
@@ -443,6 +501,113 @@ class _PopoverOpacityAnimation extends Animation<double>
         status == AnimationStatus.dismissed) {
       return parent.value;
     }
-    return lerpDouble(0.55, 1.0, parent.value)!;
+    return ui.lerpDouble(0.55, 1.0, parent.value)!;
+  }
+}
+
+/// Paints a cached GPU [ui.Image] snapshot of the popover card during
+/// [ScaleTransition] animations (where Skia's RasterCache misses every frame
+/// due to changing CTM scale), while keeping the live child tree mounted,
+/// laid out, hit-testable, and focused.
+class _SnapshotPaintProxy extends SingleChildRenderObjectWidget {
+  const _SnapshotPaintProxy({
+    required this.snapshot,
+    required this.opacity,
+    required super.child,
+  });
+
+  final ui.Image? snapshot;
+  final Animation<double> opacity;
+
+  @override
+  _RenderSnapshotPaintProxy createRenderObject(BuildContext context) {
+    return _RenderSnapshotPaintProxy(snapshot: snapshot, opacity: opacity);
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSnapshotPaintProxy renderObject,
+  ) {
+    renderObject
+      ..snapshot = snapshot
+      ..opacity = opacity;
+  }
+}
+
+class _RenderSnapshotPaintProxy extends RenderProxyBox {
+  _RenderSnapshotPaintProxy({
+    ui.Image? snapshot,
+    required Animation<double> opacity,
+  })  : _snapshot = snapshot,
+        _opacity = opacity;
+
+  ui.Image? _snapshot;
+  Animation<double> _opacity;
+  final Paint _paint = Paint()..filterQuality = FilterQuality.medium;
+
+  set snapshot(ui.Image? value) {
+    if (_snapshot == value) return;
+    final had = _snapshot != null;
+    final has = value != null;
+    _snapshot = value;
+    if (attached) {
+      if (!had && has) {
+        _opacity.addListener(_onOpacityChanged);
+      } else if (had && !has) {
+        _opacity.removeListener(_onOpacityChanged);
+      }
+    }
+    markNeedsPaint();
+  }
+
+  set opacity(Animation<double> value) {
+    if (_opacity == value) return;
+    if (attached && _snapshot != null) {
+      _opacity.removeListener(_onOpacityChanged);
+      value.addListener(_onOpacityChanged);
+    }
+    _opacity = value;
+    if (_snapshot != null) markNeedsPaint();
+  }
+
+  void _onOpacityChanged() {
+    if (_snapshot != null) markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    if (_snapshot != null) {
+      _opacity.addListener(_onOpacityChanged);
+    }
+  }
+
+  @override
+  void detach() {
+    if (_snapshot != null) {
+      _opacity.removeListener(_onOpacityChanged);
+    }
+    super.detach();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final img = _snapshot;
+    if (img != null && !size.isEmpty) {
+      final alpha = (_opacity.value.clamp(0.0, 1.0) * 255).round();
+      if (alpha <= 0) return;
+      _paint.color = Color.fromARGB(alpha, 255, 255, 255);
+      final src = Rect.fromLTWH(
+        0,
+        0,
+        img.width.toDouble(),
+        img.height.toDouble(),
+      );
+      final dst = offset & size;
+      context.canvas.drawImageRect(img, src, dst, _paint);
+      return;
+    }
+    super.paint(context, offset);
   }
 }
