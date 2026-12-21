@@ -513,12 +513,14 @@ class LightService {
       await setAutoBrightness(true);
     }
 
-    _pollTimer = Timer.periodic(const Duration(seconds: 3), (_) {
-      if (_rampTimer != null || _pendingUserLearn) return;
-      if (_readAllSysfsLevels()) {
-        _emit();
-      }
-    });
+    if (_displayDev != null || _flashDev != null || _kbdDev != null) {
+      _pollTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+        if (_rampTimer != null || _pendingUserLearn) return;
+        if (_readAllSysfsLevels()) {
+          _emit();
+        }
+      });
+    }
   }
 
   bool _syncFromNative() {

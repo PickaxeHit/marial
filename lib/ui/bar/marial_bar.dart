@@ -91,6 +91,7 @@ class _MarialBarState extends State<MarialBar>
   Timer? _blurSettleTimer;
   late final Ticker _blurTrackTicker;
   DateTime _blurTrackUntil = DateTime.fromMillisecondsSinceEpoch(0);
+  int _blurStableFrames = 0;
   List<({int x, int y, int width, int height, int radius})>? _lastSentBlurRects;
   (BarMode, bool)? _lastBarState;
   bool _blurActive = true;
@@ -150,18 +151,20 @@ class _MarialBarState extends State<MarialBar>
       return;
     }
     _scheduleBlurSync();
-    if (DateTime.now().isAfter(_blurTrackUntil)) {
+    if (_blurStableFrames >= 4 || DateTime.now().isAfter(_blurTrackUntil)) {
       _blurTrackTicker.stop();
     }
   }
 
   /// Unified per-frame blur tracker for any animated bar capsule morph/resize.
   /// Samples exact post-layout RenderBox bounds on every frame until [duration]
-  /// elapses, deduplicating identical rect lists to avoid redundant Wayland IPC.
+  /// elapses or rects stabilize, deduplicating identical rect lists to avoid
+  /// redundant Wayland IPC.
   void _startAnimatedBlurSync([
     Duration duration = const Duration(milliseconds: 280),
   ]) {
     if (!mounted) return;
+    _blurStableFrames = 0;
     final until = DateTime.now().add(duration);
     if (until.isAfter(_blurTrackUntil)) {
       _blurTrackUntil = until;
@@ -364,8 +367,11 @@ class _MarialBarState extends State<MarialBar>
       ));
     }
     if (!_blurRectsEqual(_lastSentBlurRects, rects)) {
+      _blurStableFrames = 0;
       _lastSentBlurRects = rects;
       unawaited(widget.modeController.setBlurRegions(rects));
+    } else if (_blurTrackTicker.isActive) {
+      _blurStableFrames++;
     }
   }
 
@@ -903,10 +909,11 @@ class _CapsLockMonitor extends ChangeNotifier {
     _refCount++;
     if (_refCount == 1) {
       _rescanLedFiles();
-      _poll();
+      HardwareKeyboard.instance.addHandler(_onKeyEvent);
+      unawaited(_pollAsync());
       _timer = Timer.periodic(
-        const Duration(milliseconds: 200),
-        (_) => _poll(),
+        const Duration(milliseconds: 1500),
+        (_) => unawaited(_pollAsync()),
       );
     }
   }
@@ -915,9 +922,17 @@ class _CapsLockMonitor extends ChangeNotifier {
     if (_refCount <= 0) return;
     _refCount--;
     if (_refCount == 0) {
+      HardwareKeyboard.instance.removeHandler(_onKeyEvent);
       _timer?.cancel();
       _timer = null;
     }
+  }
+
+  bool _onKeyEvent(KeyEvent event) {
+    if (event.logicalKey == LogicalKeyboardKey.capsLock) {
+      unawaited(_pollAsync());
+    }
+    return false;
   }
 
   void _rescanLedFiles() {
@@ -939,9 +954,9 @@ class _CapsLockMonitor extends ChangeNotifier {
     _ledFiles = files;
   }
 
-  void _poll() {
+  Future<void> _pollAsync() async {
     _rescanCounter++;
-    if (_rescanCounter >= 25) {
+    if (_rescanCounter >= 40) {
       _rescanCounter = 0;
       _rescanLedFiles();
     }
@@ -949,7 +964,7 @@ class _CapsLockMonitor extends ChangeNotifier {
     var needsRescan = false;
     for (final file in _ledFiles) {
       try {
-        final raw = file.readAsStringSync().trim();
+        final raw = (await file.readAsString()).trim();
         if (raw.isNotEmpty && raw != '0') {
           next = true;
           break;

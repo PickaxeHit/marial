@@ -67,7 +67,23 @@ extension _ShellViewRouter on _MarialShellRootState {
     }
 
     if (_wallpaperViewIds.values.contains(viewId)) {
-      return _MarialViewScope(
+      final config = _appearanceService.config;
+      final brightness = _quickSettingsController.darkThemeEnabled
+          ? Brightness.dark
+          : Brightness.light;
+      final cacheKey = (
+        view,
+        _theme,
+        locale,
+        config.wallpaperId,
+        config.customWallpaperPath,
+        brightness,
+      );
+      final cached = _cachedWallpaperWidgets[viewId];
+      if (cached != null && cached.key == cacheKey) {
+        return cached.widget;
+      }
+      final built = _MarialViewScope(
         view: view,
         theme: _theme,
         locale: locale,
@@ -75,13 +91,13 @@ extension _ShellViewRouter on _MarialShellRootState {
           behavior: HitTestBehavior.translucent,
           onPointerDown: (_) => unawaited(_closeAllPopovers()),
           child: MarialWallpaperCanvas(
-            config: _appearanceService.config,
-            brightness: _quickSettingsController.darkThemeEnabled
-                ? Brightness.dark
-                : Brightness.light,
+            config: config,
+            brightness: brightness,
           ),
         ),
       );
+      _cachedWallpaperWidgets[viewId] = (key: cacheKey, widget: built);
+      return built;
     }
 
     if (viewId == _clockPanelController.viewId) {

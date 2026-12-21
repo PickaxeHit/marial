@@ -34,6 +34,7 @@ import 'services/system_sound_service.dart';
 import 'services/time_service.dart';
 import 'services/tray_sni_service.dart';
 import 'services/virtual_keyboard_service.dart';
+import 'shell/selective_view_binding.dart';
 import 'state/app_launcher_controller.dart';
 import 'state/bar_mode_controller.dart';
 import 'state/clipboard_controller.dart';
@@ -67,7 +68,7 @@ part 'shell/shell_settings_bridge.dart';
 part 'shell/shell_view_router.dart';
 
 void main(List<String> args) {
-  WidgetsFlutterBinding.ensureInitialized();
+  MarialWidgetsBinding.ensureInitialized();
   if (args.contains('--greeter')) {
     runWidget(const MarialGreeterRoot());
     return;
@@ -128,6 +129,9 @@ class _MarialShellRootState extends State<MarialShellRoot>
   late final TimeService _timeService;
   late final LockProfileService _lockProfileService;
   final Map<String, int> _wallpaperViewIds = <String, int>{};
+  final Map<int, TrackedViewHandle> _trackedViews = <int, TrackedViewHandle>{};
+  final Map<int, ({Object key, Widget widget})> _cachedWallpaperWidgets =
+      <int, ({Object key, Widget widget})>{};
   final Map<String, int> _secondaryBarViewIds = <String, int>{};
   final Map<String, BarModeController> _secondaryBarModeControllers =
       <String, BarModeController>{};
@@ -732,6 +736,10 @@ class _MarialShellRootState extends State<MarialShellRoot>
     _batteryService.dispose();
     _systemControlService.dispose();
     _dndService.dispose();
+    for (final handle in _trackedViews.values) {
+      handle.dispose();
+    }
+    _trackedViews.clear();
     _niriIpc.dispose();
     super.dispose();
   }
@@ -741,14 +749,38 @@ class _MarialShellRootState extends State<MarialShellRoot>
     final views = ui.PlatformDispatcher.instance.views.toList()
       ..sort((a, b) => a.viewId.compareTo(b.viewId));
 
+    final activeIds = <int>{for (final v in views) v.viewId};
+    final staleIds = _trackedViews.keys
+        .where((id) => !activeIds.contains(id))
+        .toList();
+    for (final id in staleIds) {
+      _cachedWallpaperWidgets.remove(id);
+      final stale = _trackedViews.remove(id);
+      if (stale != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => stale.dispose());
+      }
+    }
+
     return ViewCollection(
       views: [
         for (final view in views)
-          View(
-            key: ValueKey(view.viewId),
-            view: view,
-            child: _buildViewContent(view),
-          ),
+          () {
+            final handle = _trackedViews.putIfAbsent(
+              view.viewId,
+              () => TrackedViewHandle(view),
+            );
+            return View(
+              key: ValueKey(view.viewId),
+              view: view,
+              // ignore: deprecated_member_use
+              deprecatedDoNotUseWillBeRemovedWithoutNoticePipelineOwner:
+                  handle.pipelineOwner,
+              // ignore: deprecated_member_use
+              deprecatedDoNotUseWillBeRemovedWithoutNoticeRenderView:
+                  handle.renderView,
+              child: _buildViewContent(view),
+            );
+          }(),
       ],
     );
   }

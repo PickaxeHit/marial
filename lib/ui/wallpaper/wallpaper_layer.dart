@@ -20,13 +20,28 @@ class MarialWallpaperCanvas extends StatelessWidget {
   final Brightness brightness;
   final bool animate;
 
+  static String? _lastCheckedPath;
+  static bool _lastCheckedExists = false;
+
+  static bool _customFileExists(String path) {
+    if (path.isEmpty) return false;
+    if (_lastCheckedPath == path) return _lastCheckedExists;
+    _lastCheckedPath = path;
+    _lastCheckedExists = File(path).existsSync();
+    return _lastCheckedExists;
+  }
+
   @override
   Widget build(BuildContext context) {
     final customPath = config.customWallpaperPath.trim();
-    final hasCustom = customPath.isNotEmpty && File(customPath).existsSync();
+    final hasCustom = _customFileExists(customPath);
     final key = hasCustom
         ? ValueKey<String>('file:$customPath')
         : ValueKey<String>('svg:${config.wallpaperId}:${brightness.name}');
+    final mq = MediaQuery.maybeOf(context);
+    final cacheW = mq != null && mq.size.width > 0
+        ? (mq.size.width * mq.devicePixelRatio).round().clamp(640, 4096)
+        : null;
 
     final Widget child = hasCustom
         ? Image.file(
@@ -35,6 +50,7 @@ class MarialWallpaperCanvas extends StatelessWidget {
             fit: BoxFit.cover,
             width: double.infinity,
             height: double.infinity,
+            cacheWidth: cacheW,
             gaplessPlayback: true,
             filterQuality: FilterQuality.medium,
           )

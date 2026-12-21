@@ -1,0 +1,8 @@
+/home/pickaxehit/projects/sw/marial/wt-3-combined/build-aot/CMakeFiles/marial.dir
+/home/pickaxehit/projects/sw/marial/wt-3-combined/build-aot/CMakeFiles/marial-screenshot.dir
+/home/pickaxehit/projects/sw/marial/wt-3-combined/build-aot/CMakeFiles/edit_cache.dir
+/home/pickaxehit/projects/sw/marial/wt-3-combined/build-aot/CMakeFiles/rebuild_cache.dir
+/home/pickaxehit/projects/sw/marial/wt-3-combined/build-aot/flutter-wayland/CMakeFiles/flutter_wayland_input.dir
+/home/pickaxehit/projects/sw/marial/wt-3-combined/build-aot/flutter-wayland/CMakeFiles/flutter_wayland_host.dir
+/home/pickaxehit/projects/sw/marial/wt-3-combined/build-aot/flutter-wayland/CMakeFiles/edit_cache.dir
+/home/pickaxehit/projects/sw/marial/wt-3-combined/build-aot/flutter-wayland/CMakeFiles/rebuild_cache.dir

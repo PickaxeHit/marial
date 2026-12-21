@@ -1,0 +1,8 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/pickaxehit/projects/sw/marial/wt-3-combined/build-aot/cmake_install.cmake",
+		"/home/pickaxehit/projects/sw/marial/wt-3-combined/build-aot/flutter-wayland/cmake_install.cmake"
+	],
+	"Parallel" : false
+}
