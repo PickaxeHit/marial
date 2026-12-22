@@ -17,10 +17,21 @@ import 'package:flutter/widgets.dart';
 /// swapchain acquires, Skia rasterization, and Wayland commits while keeping
 /// the animating view at full native refresh rate.
 mixin SelectiveCompositeBinding on RendererBinding {
+  final Set<int> _trackedViewIds = <int>{};
   final Set<int> _dirtyViewIds = <int>{};
   final Set<int> _compositedViewIds = <int>{};
   final Map<int, (ui.Size, double)> _lastViewMetrics = <int, (ui.Size, double)>{};
   bool _forceCompositeAll = true;
+
+  void registerTrackedView(int viewId) {
+    _trackedViewIds.add(viewId);
+    _dirtyViewIds.add(viewId);
+  }
+
+  void unregisterTrackedView(int viewId) {
+    _trackedViewIds.remove(viewId);
+    _dirtyViewIds.remove(viewId);
+  }
 
   void markViewDirty(int viewId) {
     _dirtyViewIds.add(viewId);
@@ -77,7 +88,9 @@ mixin SelectiveCompositeBinding on RendererBinding {
         final currentMetrics = (fv.physicalSize, fv.devicePixelRatio);
         final isFirst = !_compositedViewIds.contains(viewId);
         final metricsChanged = _lastViewMetrics[viewId] != currentMetrics;
-        final isDirty = forceAll ||
+        final isTracked = _trackedViewIds.contains(viewId);
+        final isDirty = !isTracked ||
+            forceAll ||
             isFirst ||
             metricsChanged ||
             _dirtyViewIds.remove(viewId);
@@ -130,6 +143,7 @@ class MarialWidgetsBinding extends BindingBase
 /// only its own `viewId` dirty on [MarialWidgetsBinding].
 class TrackedViewHandle {
   TrackedViewHandle(this.view) : renderView = RenderView(view: view) {
+    MarialWidgetsBinding.maybeInstance?.registerTrackedView(view.viewId);
     pipelineOwner = PipelineOwner(
       onNeedVisualUpdate: _onNeedVisualUpdate,
       onSemanticsOwnerCreated: () => renderView.scheduleInitialSemantics(),
@@ -154,6 +168,7 @@ class TrackedViewHandle {
   }
 
   void dispose() {
+    MarialWidgetsBinding.maybeInstance?.unregisterTrackedView(view.viewId);
     pipelineOwner.dispose();
   }
 }

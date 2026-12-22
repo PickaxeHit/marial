@@ -68,12 +68,13 @@ part 'shell/shell_settings_bridge.dart';
 part 'shell/shell_view_router.dart';
 
 void main(List<String> args) {
-  MarialWidgetsBinding.ensureInitialized();
   if (args.contains('--greeter')) {
+    WidgetsFlutterBinding.ensureInitialized();
     runWidget(const MarialGreeterRoot());
     return;
   }
   if (args.contains('--settings')) {
+    WidgetsFlutterBinding.ensureInitialized();
     var page = '';
     for (final a in args) {
       if (a.startsWith('--page=')) {
@@ -83,6 +84,7 @@ void main(List<String> args) {
     runWidget(MarialSettingsRoot(initialPage: page));
     return;
   }
+  MarialWidgetsBinding.ensureInitialized();
   runWidget(const MarialShellRoot());
 }
 
