@@ -10,6 +10,7 @@ import '../services/interaction_preferences.dart';
 import '../ui/theme/marial_theme.dart';
 import '../ui/widgets/smooth_scroll_builder.dart';
 import '../ui/widgets/marial_window_resize_frame.dart';
+import '../ui/widgets/marial_window_title_bar.dart';
 import 'pages/account_page.dart';
 import 'pages/apps_sound_modes_pages.dart';
 import 'pages/bluetooth_page.dart';
@@ -24,7 +25,6 @@ import 'pages/wallpaper_page.dart';
 import 'settings_controller.dart';
 import 'widgets/expressive_widgets.dart';
 
-part 'settings_window_chrome.dart';
 part 'settings_motion_deck.dart';
 part 'settings_home.dart';
 

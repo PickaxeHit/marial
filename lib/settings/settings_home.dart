@@ -756,15 +756,15 @@ class _SettingsHome extends StatelessWidget {
                     autofocus: false,
                     child: Column(
                       children: [
-                        _SettingsWindowTitleBar(
+                        MarialWindowTitleBar(
                           title: l10n.settingsTitle,
+                          icon: AospSettingsGearIcon(
+                            size: 22,
+                            color: scheme.primary,
+                          ),
                           breadcrumb: breadcrumb,
                           showBackButton: showBackInTitle,
-                          isMaximized: windowState.maximized,
-                          isActivated: windowState.activated,
-                          canMinimize: windowState.hasWmCapabilities &&
-                              windowState.canMinimize,
-                          canMaximize: windowState.canMaximize,
+                          windowState: windowState,
                           onBack: onBack,
                           onStartMove: () =>
                               unawaited(windowService.startMove()),
