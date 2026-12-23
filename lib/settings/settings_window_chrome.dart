@@ -7,8 +7,11 @@ class _SettingsWindowTitleBar extends StatelessWidget {
     required this.showBackButton,
     required this.isMaximized,
     required this.isActivated,
+    this.canMinimize = false,
+    this.canMaximize = true,
     required this.onBack,
     required this.onStartMove,
+    this.onMinimize,
     required this.onToggleMaximize,
     required this.onClose,
   });
@@ -18,8 +21,11 @@ class _SettingsWindowTitleBar extends StatelessWidget {
   final bool showBackButton;
   final bool isMaximized;
   final bool isActivated;
+  final bool canMinimize;
+  final bool canMaximize;
   final VoidCallback onBack;
   final VoidCallback onStartMove;
+  final VoidCallback? onMinimize;
   final VoidCallback onToggleMaximize;
   final VoidCallback onClose;
 
@@ -39,7 +45,7 @@ class _SettingsWindowTitleBar extends StatelessWidget {
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onPanStart: (_) => onStartMove(),
-              onDoubleTap: onToggleMaximize,
+              onDoubleTap: canMaximize ? onToggleMaximize : null,
             ),
           ),
           Row(
@@ -148,14 +154,24 @@ class _SettingsWindowTitleBar extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _WindowControlButton(
-                      icon: isMaximized
-                          ? Icons.close_fullscreen_rounded
-                          : Icons.open_in_full_rounded,
-                      iconSize: 16,
-                      onTap: onToggleMaximize,
-                    ),
-                    const SizedBox(width: 6),
+                    if (canMinimize && onMinimize != null) ...[
+                      _WindowControlButton(
+                        icon: Icons.remove_rounded,
+                        iconSize: 18,
+                        onTap: onMinimize!,
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    if (canMaximize) ...[
+                      _WindowControlButton(
+                        icon: isMaximized
+                            ? Icons.close_fullscreen_rounded
+                            : Icons.open_in_full_rounded,
+                        iconSize: 16,
+                        onTap: onToggleMaximize,
+                      ),
+                      const SizedBox(width: 6),
+                    ],
                     _WindowControlButton(
                       icon: Icons.close_rounded,
                       iconSize: 18,

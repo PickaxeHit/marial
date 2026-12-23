@@ -35,8 +35,7 @@ class _SettingsHome extends StatelessWidget {
     required this.searchController,
     required this.searchFocusNode,
     required this.compactShowingDetail,
-    required this.isMaximized,
-    required this.isActivated,
+    required this.windowState,
     required this.detailMotion,
     required this.compactSlotMotion,
     required this.onSyncTitle,
@@ -52,8 +51,7 @@ class _SettingsHome extends StatelessWidget {
   final TextEditingController searchController;
   final FocusNode searchFocusNode;
   final bool compactShowingDetail;
-  final bool isMaximized;
-  final bool isActivated;
+  final HostWindowState windowState;
   final _NavMotion detailMotion;
   final _NavMotion compactSlotMotion;
   final ValueChanged<String> onSyncTitle;
@@ -733,7 +731,7 @@ class _SettingsHome extends StatelessWidget {
     };
 
     return MarialWindowResizeFrame(
-      enabled: !isMaximized,
+      enabled: !windowState.maximized,
       onStartResize: (edges) => unawaited(windowService.startResize(edges)),
       child: Scaffold(
         backgroundColor: ExpressivePalette.pageBackground(scheme),
@@ -762,11 +760,16 @@ class _SettingsHome extends StatelessWidget {
                           title: l10n.settingsTitle,
                           breadcrumb: breadcrumb,
                           showBackButton: showBackInTitle,
-                          isMaximized: isMaximized,
-                          isActivated: isActivated,
+                          isMaximized: windowState.maximized,
+                          isActivated: windowState.activated,
+                          canMinimize: windowState.hasWmCapabilities &&
+                              windowState.canMinimize,
+                          canMaximize: windowState.canMaximize,
                           onBack: onBack,
                           onStartMove: () =>
                               unawaited(windowService.startMove()),
+                          onMinimize: () =>
+                              unawaited(windowService.minimize()),
                           onToggleMaximize: () =>
                               unawaited(windowService.toggleMaximize()),
                           onClose: () =>

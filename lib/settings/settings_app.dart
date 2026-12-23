@@ -71,8 +71,7 @@ class _MarialSettingsRootState extends State<MarialSettingsRoot>
   StreamSubscription<HostWindowState>? _windowStateSub;
 
   bool _compactShowingDetail = false;
-  bool _isMaximized = false;
-  bool _isActivated = true;
+  HostWindowState _windowState = const HostWindowState(canMinimize: false);
   int _lastHandledRemoteNonce = 0;
   SettingsPageId _lastObservedPage = SettingsPageId.network;
   _NavMotion _detailMotion = _NavMotion.none;
@@ -111,13 +110,16 @@ class _MarialSettingsRootState extends State<MarialSettingsRoot>
 
     _windowStateSub = _windowService.onWindowStateChanged.listen((state) {
       if (!mounted || state.viewId != 0) return;
-      if (_isMaximized != state.maximized || _isActivated != state.activated) {
-        setState(() {
-          _isMaximized = state.maximized;
-          _isActivated = state.activated;
-        });
+      if (_windowState != state) {
+        setState(() => _windowState = state);
       }
     });
+    unawaited(_windowService.getWindowState().then((state) {
+      if (!mounted || state == null || state.viewId != 0) return;
+      if (_windowState != state) {
+        setState(() => _windowState = state);
+      }
+    }));
 
     _controller.addListener(_onControllerUpdated);
     _searchCtrl.addListener(_onSearchTextChanged);
@@ -305,8 +307,7 @@ class _MarialSettingsRootState extends State<MarialSettingsRoot>
               searchController: _searchCtrl,
               searchFocusNode: _searchFocus,
               compactShowingDetail: _compactShowingDetail,
-              isMaximized: _isMaximized,
-              isActivated: _isActivated,
+              windowState: _windowState,
               detailMotion: _detailMotion,
               compactSlotMotion: _compactSlotMotion,
               onSyncTitle: _syncWindowTitle,

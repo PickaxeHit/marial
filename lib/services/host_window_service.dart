@@ -20,12 +20,67 @@ class HostWindowState {
     this.maximized = false,
     this.fullscreen = false,
     this.activated = true,
+    this.hasWmCapabilities = false,
+    this.canWindowMenu = true,
+    this.canMaximize = true,
+    this.canFullscreen = true,
+    this.canMinimize = true,
+    this.serverSideDecorations = false,
   });
+
+  factory HostWindowState.fromJson(Map<dynamic, dynamic> raw) {
+    return HostWindowState(
+      viewId: (raw['viewId'] as num?)?.toInt() ?? 0,
+      maximized: raw['maximized'] as bool? ?? false,
+      fullscreen: raw['fullscreen'] as bool? ?? false,
+      activated: raw['activated'] as bool? ?? true,
+      hasWmCapabilities: raw['hasWmCapabilities'] as bool? ?? false,
+      canWindowMenu: raw['canWindowMenu'] as bool? ?? true,
+      canMaximize: raw['canMaximize'] as bool? ?? true,
+      canFullscreen: raw['canFullscreen'] as bool? ?? true,
+      canMinimize: raw['canMinimize'] as bool? ?? true,
+      serverSideDecorations: raw['serverSideDecorations'] as bool? ?? false,
+    );
+  }
 
   final int viewId;
   final bool maximized;
   final bool fullscreen;
   final bool activated;
+  final bool hasWmCapabilities;
+  final bool canWindowMenu;
+  final bool canMaximize;
+  final bool canFullscreen;
+  final bool canMinimize;
+  final bool serverSideDecorations;
+
+  @override
+  bool operator ==(Object other) =>
+      other is HostWindowState &&
+      other.viewId == viewId &&
+      other.maximized == maximized &&
+      other.fullscreen == fullscreen &&
+      other.activated == activated &&
+      other.hasWmCapabilities == hasWmCapabilities &&
+      other.canWindowMenu == canWindowMenu &&
+      other.canMaximize == canMaximize &&
+      other.canFullscreen == canFullscreen &&
+      other.canMinimize == canMinimize &&
+      other.serverSideDecorations == serverSideDecorations;
+
+  @override
+  int get hashCode => Object.hash(
+        viewId,
+        maximized,
+        fullscreen,
+        activated,
+        hasWmCapabilities,
+        canWindowMenu,
+        canMaximize,
+        canFullscreen,
+        canMinimize,
+        serverSideDecorations,
+      );
 }
 
 class HostWindowService {
@@ -53,17 +108,26 @@ class HostWindowService {
     } else if (call.method == 'windowStateChanged') {
       final raw = call.arguments;
       if (raw is Map) {
-        _windowStateController.add(
-          HostWindowState(
-            viewId: (raw['viewId'] as num?)?.toInt() ?? 0,
-            maximized: raw['maximized'] as bool? ?? false,
-            fullscreen: raw['fullscreen'] as bool? ?? false,
-            activated: raw['activated'] as bool? ?? true,
-          ),
-        );
+        _windowStateController.add(HostWindowState.fromJson(raw));
       }
     }
     return null;
+  }
+
+  Future<HostWindowState?> getWindowState({int viewId = 0}) async {
+    try {
+      final raw = await _channel.invokeMethod<dynamic>('getWindowState', {
+        'viewId': viewId,
+      });
+      if (raw is Map) {
+        return HostWindowState.fromJson(raw);
+      }
+      return null;
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
   }
 
   Future<bool> configureLayer({
