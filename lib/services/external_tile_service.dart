@@ -91,10 +91,31 @@ class ExternalTileSpec {
 class ExternalTileService {
   List<Directory> get _searchDirs {
     final home = Platform.environment['HOME'] ?? '/tmp';
-    return [
-      Directory('/usr/share/marial/tiles'),
-      Directory('$home/.config/marial/tiles'),
-    ];
+    final candidates = <String>[];
+
+    // Prefer paths relative to the running executable so portable bundles
+    // (e.g. /opt/marial/tiles) and prefix installs (<prefix>/share/marial/tiles)
+    // work without hardcoded system paths.
+    try {
+      final exeDir = File(Platform.resolvedExecutable).parent;
+      final prefixShare = Directory('${exeDir.parent.path}/share/marial/tiles').path;
+      candidates.add(prefixShare);
+      candidates.add('${exeDir.path}/data/tiles');
+      candidates.add('${exeDir.path}/tiles');
+    } catch (_) {}
+
+    candidates.add('/usr/share/marial/tiles');
+    candidates.add('$home/.config/marial/tiles');
+
+    final seen = <String>{};
+    final dirs = <Directory>[];
+    for (final raw in candidates) {
+      final norm = Directory(raw).absolute.uri.toFilePath();
+      if (seen.add(norm)) {
+        dirs.add(Directory(raw));
+      }
+    }
+    return dirs;
   }
 
   List<ExternalTileSpec> loadAll() {
