@@ -19,6 +19,7 @@ import 'services/clipboard_service.dart';
 import 'services/dbus_hub.dart';
 import 'services/dnd_hover_service.dart';
 import 'services/fcitx5_service.dart';
+import 'services/file_manager_service.dart';
 import 'services/host_window_service.dart';
 import 'services/interaction_preferences.dart';
 import 'services/light_service.dart';
@@ -117,6 +118,7 @@ class _MarialShellRootState extends State<MarialShellRoot>
   late final TrayController _trayController;
   late final ClipboardController _clipboardController;
   late final NotificationService _notificationService;
+  late final FileManager1Service _fileManagerService;
   late final NotificationToastController _toastController;
   late final ClockPanelController _clockPanelController;
   late final LockScreenController _lockScreenController;
@@ -357,6 +359,7 @@ class _MarialShellRootState extends State<MarialShellRoot>
       isDndEnabled: () => _quickSettingsController.dndEnabled,
       onActivateNotification: _activateNotification,
     );
+    _fileManagerService = FileManager1Service();
     _toastController = NotificationToastController(
       windowService: _windowService,
       notificationService: _notificationService,
@@ -427,6 +430,7 @@ class _MarialShellRootState extends State<MarialShellRoot>
     _trayController.start();
     unawaited(_clipboardController.start());
     unawaited(_notificationService.start());
+    unawaited(_fileManagerService.start());
     _toastController.start();
     _clockPanelController.start();
     _quickSettingsController.start();
@@ -707,6 +711,7 @@ class _MarialShellRootState extends State<MarialShellRoot>
     _lockScreenController.dispose();
     _polkitAgentService.dispose();
     _notificationService.dispose();
+    unawaited(_fileManagerService.dispose());
     _trayController.dispose();
     _workspaceController.dispose();
     _launcherController.dispose();
